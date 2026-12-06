@@ -117,7 +117,9 @@
   "avoid first person", because C5's voice rules win.
 - vercel-react-best-practices review: no high-impact issues. The remaining note is that content is bundled into
   client components (part of the JS-budget gap).
-- Playwright against production: 48/48. Last CI fix: the boot overlay could flash back on very late hydration.
+- Playwright against production: 48/48.
+- Last two CI fixes, both for slow headless WebKit on CI: the boot overlay could flash back on very late hydration, and
+  the hand-off now uses a plain timer, so it never depends on animation frames. CI is green.
 - Initial JS 278.6 kB gz (budget about 230). Reason and next step are in docs/REPORT.md.
 
 **Done.** See docs/REPORT.md.

@@ -10,7 +10,7 @@ Built and shipped 2026-12-06.
 
 ## 2. CI, Lighthouse, tests
 
-**CI:** the GitHub Actions `e2e` workflow (Node 24, `npm ci`, Chromium + WebKit, typecheck, lint, build, all three
+**CI: green.** The latest run on `main` passed (https://github.com/Ahmad-Hteit/ahmad-hteit-portfolio/actions/workflows/e2e.yml). The GitHub Actions `e2e` workflow (Node 24, `npm ci`, Chromium + WebKit, typecheck, lint, build, all three
 Playwright projects, HTML report uploaded as an artifact). The badge is in the README and the footer.
 
 **Lighthouse on production** (Lighthouse 13.6 CLI, Playwright's Chromium, `https://ahmad-hteit.vercel.app/`):
