@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Boot } from "@/components/boot/Boot";
 import { SiteBackground } from "@/components/bg/SiteBackground";
 import { HudLoader } from "@/components/chrome/HudLoader";
@@ -40,15 +41,31 @@ export default function Home() {
       <HudLoader commit={commit} />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero aiEnabled={aiEnabled} />
-        <Journey />
-        <About />
-        <Experience />
-        <Projects />
-        <Skills />
+        {/* Each section is its own hydration unit: React yields between them instead of hydrating the whole page
+            in one long task (keeps Total Blocking Time down). Nothing here suspends, so the HTML is unchanged. */}
+        <Suspense>
+          <Journey />
+        </Suspense>
+        <Suspense>
+          <About />
+        </Suspense>
+        <Suspense>
+          <Experience />
+        </Suspense>
+        <Suspense>
+          <Projects />
+        </Suspense>
+        <Suspense>
+          <Skills />
+        </Suspense>
         <Marquee />
-        <Contact />
+        <Suspense>
+          <Contact />
+        </Suspense>
       </main>
-      <Footer />
+      <Suspense>
+        <Footer />
+      </Suspense>
       <Boot />
       <ClientEffects />
       <HeadingReveals />
