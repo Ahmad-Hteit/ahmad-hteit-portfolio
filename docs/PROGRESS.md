@@ -85,3 +85,39 @@
 **Content corrections made while building**
 - Removed project stack chips the brief doesn't state (e.g. "Next.js" for TwoWayTech OS, "JavaScript" for k6).
 - Contact copy limited to "Email is the fastest way to reach me."
+
+## Phase 4 · ✅ Checkpoint 4
+- R3F device-farm field (`components/hero/DeviceField.tsx`): about 6,000 points on desktop and 1,500 on mobile, a wave
+  in the vertex shader, tilt on scroll, fog. Loads after first interaction + idle; paused offscreen or when the tab is
+  hidden; unmounts below 45 fps.
+- AI route `/api/chat` with AI SDK 7: `streamText` + `tool()` + `isStepCount`, `createUIMessageStreamResponse`; the
+  client reads it with `parseJsonEventStream` + `readUIMessageStream` (APIs checked against the installed
+  `ai@7.1.1` types). `CHAT_AI=off` forces scripted mode (the test suite uses it, so tests never call a paid API).
+  **Not exercised live (that would be a paid action).**
+- SEO set: OG image via `next/og`, loading a Martian Mono WOFF subset from Google Fonts at request time, with a default
+  fallback.
+- Test suite + CI. Bugs the suite found and fixed:
+  - `sr-only` spans escaped the projects rail and widened the page at 360 px
+  - the static Journey overflowed on CI's 4-core phones
+  - marquee contrast was too low
+  - the "AH" link's accessible name didn't include its visible text
+  - the chat form had no focus ring
+  - typo scoring was wrong
+  - Journey snapping couldn't rest at "5 passed"
+
+## Phase 5 · release
+- **Lighthouse root cause:** the projects rail (`snap-mandatory` + padding) snapped to scrollLeft 16 on load. Chrome
+  stops recording LCP after any scroll, so it reported LCP ≈ 4 s. Fixed with `scroll-padding`.
+- Also: `main` no longer creates a stacking context; scroll FX are gated on first interaction; per-letter scramble.
+- Production Lighthouse: mobile 91/100/100/100 (LCP 1.1 s, TBT 300 ms, CLS 0); desktop 98/100/100/100.
+- Independent reviewer (fresh agent) top 10: 8 fixed. The CV gap is deliberate (phone number). The live GitHub badge
+  was kept.
+- web-design-guidelines review: fixed transition-all, scroll-margin, balanced headings, touch-action, tap highlight,
+  `translate="no"`, input name, overscroll containment and safe areas. I deliberately did not follow "Title Case" or
+  "avoid first person", because C5's voice rules win.
+- vercel-react-best-practices review: no high-impact issues. The remaining note is that content is bundled into
+  client components (part of the JS-budget gap).
+- Playwright against production: 48/48. Last CI fix: the boot overlay could flash back on very late hydration.
+- Initial JS 278.6 kB gz (budget about 230). Reason and next step are in docs/REPORT.md.
+
+**Done.** See docs/REPORT.md.
