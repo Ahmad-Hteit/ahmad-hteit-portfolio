@@ -41,13 +41,15 @@ export function BootController() {
       const dy = n ? n.top + n.height / 2 - (c.top + c.height / 2) : 0;
 
       signalBootDone();
+      const done = () => {
+        html.removeAttribute("data-boot");
+        overlay.style.removeProperty("clip-path");
+      };
+      // The wipe is visual only: a plain timer guarantees the hand-off even if animation frames stall
+      // (background tabs, throttled headless browsers).
+      window.setTimeout(done, 800);
       gsap
-        .timeline({
-          onComplete: () => {
-            html.removeAttribute("data-boot");
-            overlay.style.removeProperty("clip-path");
-          },
-        })
+        .timeline({ onComplete: done })
         .to(card, { x: dx, y: dy, scale: 0.35, opacity: 0, duration: 0.5, ease: "expo.in" }, 0)
         .fromTo(
           overlay,
