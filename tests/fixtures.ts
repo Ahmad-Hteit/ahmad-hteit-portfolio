@@ -1,9 +1,17 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
-/** Every test starts past the boot sequence (it shows once per session); motion.spec covers the boot itself. */
+/**
+ * Every test starts past the boot sequence (it shows once per session); motion.spec covers the boot itself.
+ * The chat is pinned to its scripted engine (sessionStorage "ah-chat"), so suites run against an AI-enabled
+ * deployment never call the paid API. Only the opt-in @ai test (CHECK_AI=1) lets the AI answer.
+ */
 export const test = base.extend({
-  page: async ({ page }, provide) => {
-    await page.addInitScript(() => sessionStorage.setItem("ah-boot-seen", "1"));
+  page: async ({ page }, provide, testInfo) => {
+    const ai = process.env.CHECK_AI === "1" && testInfo.title.includes("@ai");
+    await page.addInitScript((scripted) => {
+      sessionStorage.setItem("ah-boot-seen", "1");
+      if (scripted) sessionStorage.setItem("ah-chat", "scripted");
+    }, !ai);
     await provide(page);
   },
 });

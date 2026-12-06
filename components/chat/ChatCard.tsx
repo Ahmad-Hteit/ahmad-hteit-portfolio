@@ -139,7 +139,12 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       const history = [...messages, user];
       setMessages(history);
 
-      if (aiEnabled) {
+      // sessionStorage "ah-chat" = "scripted" pins the scripted engine (the test suite uses it on AI-enabled deploys).
+      let pinned = false;
+      try {
+        pinned = sessionStorage.getItem("ah-chat") === "scripted";
+      } catch {}
+      if (aiEnabled && !pinned) {
         setBusy(true);
         const id = nextId();
         try {
