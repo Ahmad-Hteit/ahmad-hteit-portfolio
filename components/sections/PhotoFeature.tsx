@@ -25,7 +25,7 @@ export function PhotoFeature({ className = "" }: { className?: string }) {
         if (!img || !scan) return;
         const tl = gsap.timeline({ scrollTrigger: { trigger: root.current, start: "top 75%", once: true } });
         tl.fromTo(img, { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.1, ease: "power2.inOut" }, 0)
-          .fromTo(scan, { top: "0%", opacity: 1 }, { top: "100%", duration: 1.1, ease: "power2.inOut" }, 0)
+          .fromTo(scan, { y: 0, opacity: 1 }, { y: () => img.offsetHeight, duration: 1.1, ease: "power2.inOut" }, 0)
           .to(scan, { opacity: 0, duration: 0.3 }, ">-0.1");
       });
       mm.add(`${motionOk} and (pointer: fine)`, () => {

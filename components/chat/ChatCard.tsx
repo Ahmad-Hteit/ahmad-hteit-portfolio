@@ -199,7 +199,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       className={
         sheet
           ? "chat-card fixed inset-0 z-[60] flex flex-col overscroll-contain bg-panel p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-          : `chat-card glass relative flex flex-col rounded-[24px] p-4 md:p-6 xl:min-h-[440px] ${expanded ? "md:h-[70vh]" : ""}`
+          : `chat-card glass relative flex flex-col rounded-[24px] p-4 md:p-6 xl:min-h-[360px] ${expanded ? "md:h-[70vh]" : ""}`
       }
     >
       {!sheet && (
@@ -209,26 +209,28 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       )}
       {!sheet && <span aria-hidden className="chat-scan" />}
       <div className="flex items-center gap-3">
-        <span className="avatar-glow flex-none">
+        <span className="avatar-glow flex-none max-[400px]:scale-90">
           {profile.avatar ? (
             <Image src={profile.avatar} alt="Ahmad's avatar" width={44} height={44} className="size-11 rounded-full bg-[#c6d6f7] object-cover" />
           ) : (
             <span className="grid size-11 place-items-center rounded-full bg-line font-display text-sm font-bold">AH</span>
           )}
         </span>
-        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold whitespace-nowrap text-chalk">{assistantName}</p>
-        <p data-chat-mode={aiEnabled ? "ai" : "scripted"} className="flex flex-none items-center gap-2 font-display text-[12px] whitespace-nowrap text-mist">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+          <p className="truncate font-display text-[13px] font-semibold whitespace-nowrap text-chalk">{assistantName}</p>
+          <p data-chat-mode={aiEnabled ? "ai" : "scripted"} className="flex flex-none items-center gap-2 font-display text-[11px] whitespace-nowrap text-mist sm:text-[12px]">
           <span className={`chat-status-dot ${aiEnabled ? "is-ai" : ""}`} aria-hidden />
           {aiEnabled ? chatMode.ai : chatMode.scripted}
         </p>
+        </div>
         {expanded && (
           <button type="button" onClick={collapse} className="btn btn-ghost -my-1 -mr-1 size-11 p-0" aria-label="Collapse chat">
             <CloseIcon />
           </button>
         )}
       </div>
-      <div className={expanded ? "mt-3" : "mt-6 md:mt-8"}>
-        <h2 id={titleId} className={`font-display leading-tight font-bold tracking-tight text-chalk ${expanded ? "text-xl" : "text-[28px] md:text-[34px]"}`}>
+      <div className={expanded ? "mt-3" : "mt-5 md:mt-6"}>
+        <h2 id={titleId} className={`leading-tight font-semibold text-chalk ${expanded ? "text-lg" : "text-[22px] md:text-[24px]"}`}>
           <span className="sr-only">{chatGreeting}</span>
           <TypedGreeting text={chatGreeting} run={powered && !reduced} />
         </h2>
@@ -269,7 +271,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
         </ol>
       </div>
 
-      <div className={`mt-auto flex flex-wrap gap-2 pt-6 ${expanded ? "hidden md:flex" : ""}`} role="group" aria-label="Suggested questions">
+      <div className={`mt-auto flex flex-wrap gap-2 pt-7 ${expanded ? "hidden md:flex" : ""}`} role="group" aria-label="Suggested questions">
         {chips.map((c) => (
           <button key={c.label} type="button" onClick={() => send(c.prompt)} className="chip chat-chip min-h-11">
             {c.label}
@@ -380,53 +382,70 @@ function AssistantMessage({ msg, reduced, onChip }: { msg: ChatMessage; reduced:
   );
 }
 
-/** Types the greeting in once on power-on. Server HTML (and reduced motion) shows it whole. */
+/**
+ * Types the greeting in once on power-on. Server HTML (and reduced motion) shows it whole. Writes the DOM directly
+ * (no React render per character).
+ */
 function TypedGreeting({ text, run }: { text: string; run: boolean }) {
-  const chars = Array.from(text);
-  const [n, setN] = useState<number | null>(null);
+  const shown = useRef<HTMLSpanElement>(null);
+  const rest = useRef<HTMLSpanElement>(null);
+  const caret = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!run) return;
+    if (!run || !shown.current || !rest.current || !caret.current) return;
+    const chars = Array.from(text);
     let i = 0;
+    const paint = () => {
+      shown.current!.textContent = chars.slice(0, i).join("");
+      rest.current!.textContent = chars.slice(i).join("");
+      caret.current!.hidden = i >= chars.length;
+    };
+    paint();
     const t = window.setInterval(() => {
       i++;
-      setN(i);
+      paint();
       if (i >= chars.length) window.clearInterval(t);
     }, 45);
     return () => window.clearInterval(t);
-  }, [run, chars.length]);
-  // Before power-on the CSS keeps it hidden (motion allowed); once running, start from zero.
-  const shown = n === null ? (run ? 0 : chars.length) : n;
+  }, [run, text]);
   return (
     <span aria-hidden className="typed-greeting">
-      {chars.slice(0, shown).join("")}
-      {run && shown < chars.length && <span className="type-caret" />}
-      <span className="invisible">{chars.slice(shown).join("")}</span>
+      <span ref={shown}>{text}</span>
+      <span ref={caret} className="type-caret" hidden />
+      <span ref={rest} className="invisible" />
     </span>
   );
 }
 
-/** Visual typewriter placeholder cycling example questions; pauses while the input has focus. */
+/** Visual typewriter placeholder cycling example questions; pauses while the input has focus. DOM-driven. */
 function TypewriterHint({ paused }: { paused: boolean }) {
-  const [state, setState] = useState({ i: 0, len: 0, dir: 1 });
+  const out = useRef<HTMLSpanElement>(null);
+  const pos = useRef({ i: 0, len: 0, dir: 1 });
   useEffect(() => {
     if (paused) return;
-    const full = placeholderExamples[state.i];
-    const atEnd = state.dir === 1 && state.len >= full.length;
-    const atStart = state.dir === -1 && state.len <= 0;
-    const delay = atEnd ? 1800 : atStart ? 350 : state.dir === 1 ? 55 : 22;
-    const t = window.setTimeout(() => {
-      setState((s) => {
-        if (atEnd) return { ...s, dir: -1 };
-        if (atStart) return { i: (s.i + 1) % placeholderExamples.length, len: 0, dir: 1 };
-        return { ...s, len: s.len + s.dir };
-      });
-    }, delay);
+    let t = 0;
+    const step = () => {
+      const s = pos.current;
+      const full = placeholderExamples[s.i];
+      let delay = s.dir === 1 ? 55 : 22;
+      if (s.dir === 1 && s.len >= full.length) {
+        s.dir = -1;
+        delay = 1800;
+      } else if (s.dir === -1 && s.len <= 0) {
+        s.i = (s.i + 1) % placeholderExamples.length;
+        s.dir = 1;
+        delay = 350;
+      } else {
+        s.len += s.dir;
+      }
+      if (out.current) out.current.textContent = placeholderExamples[s.i].slice(0, s.len);
+      t = window.setTimeout(step, delay);
+    };
+    t = window.setTimeout(step, 400);
     return () => window.clearTimeout(t);
-  }, [paused, state]);
-  const text = placeholderExamples[state.i].slice(0, state.len);
+  }, [paused]);
   return (
     <span aria-hidden className="pointer-events-none absolute inset-y-0 left-5 right-16 flex items-center overflow-hidden text-[16px] whitespace-nowrap text-mist">
-      Ask: {text}
+      Ask: <span ref={out} className="ml-1" />
       <span className="type-caret" />
     </span>
   );

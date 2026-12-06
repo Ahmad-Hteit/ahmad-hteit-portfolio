@@ -12,13 +12,26 @@ export function initInteractiveCards(): () => void {
   let raf = 0;
   let ev: PointerEvent | null = null;
 
+  const clear = () => {
+    if (!current) return;
+    current.style.removeProperty("--lit");
+    delete current.dataset.hot;
+    current.closest(".ic-group")?.removeAttribute("data-hot");
+    current.closest(".exp-entry")?.removeAttribute("data-hot");
+  };
+
   const paint = () => {
     raf = 0;
     if (!ev) return;
     const card = (ev.target as Element | null)?.closest?.<HTMLElement>(".ic") ?? null;
     if (card !== current) {
-      current?.style.removeProperty("--lit");
+      clear();
       current = card;
+      if (card) {
+        card.dataset.hot = "";
+        card.closest<HTMLElement>(".ic-group")?.setAttribute("data-hot", "");
+        card.closest<HTMLElement>(".exp-entry")?.setAttribute("data-hot", "");
+      }
     }
     if (!card) return;
     const b = card.getBoundingClientRect();
@@ -32,7 +45,7 @@ export function initInteractiveCards(): () => void {
     if (!raf) raf = requestAnimationFrame(paint);
   };
   const onLeave = () => {
-    current?.style.removeProperty("--lit");
+    clear();
     current = null;
   };
   window.addEventListener("pointermove", onMove, { passive: true });

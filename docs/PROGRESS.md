@@ -201,3 +201,44 @@ name:
 - *Template chrome check:* no all-caps eyebrows (the `*.spec.ts` labels are already lowercase file names, not
   eyebrows). The HUD readout uses " · " separators because it is literally a status bar. That is the one allowed
   place; the photo readout is the second, as the update asks.
+
+## 2026-12-06 · Design build + visual review
+
+**Built:** background, cursor, chat card, portrait, InteractiveCard + Flip experience, project dialog, archive rows,
+HUD, heading reveals, magnetic buttons. Details are in the commit and the report.
+
+**Found while building**
+- **Glass never blurred in Chrome, even before Update 2.** Lightning CSS keeps only `-webkit-backdrop-filter` when it
+  is given a literal value. `backdrop-filter` now goes through a custom property (`--glass-filter`), so both
+  declarations are emitted.
+- **The chat send button's sweep escaped its button** (it had `btn-run` but no positioning). Fixed with
+  `relative isolate`.
+- **Experience called `ScrollTrigger.refresh()` on mount** (a full layout pass). It now refreshes only after a
+  visitor opens or closes an entry.
+- **Layout shift (CLS 0.044 → 0):** the chat power-on scan animated `top`. All scan lines (chat, cursor box, photo)
+  now move by transform.
+- **Lazy-loaded Flip and SplitText** (they only run after an interaction). Initial JS is 284 kB gzipped (278.6
+  before Update 2).
+- **Hover state without `:has()`:** `lib/interactive-card.ts` marks `data-hot`, which makes restyles cheaper.
+- **Test change:** keyboard order is now nav → chat → hero CTAs. Update 2 puts the chat under the name, so the DOM
+  order changed. The keyboard spec asserts the new order.
+
+**Visual review** (a fresh reviewer compared `review/before` and `review/after`):
+- **Verdict:** more premium and lab-like. The lighting and glass are restrained, and contrast holds. But the desktop
+  hero got worse and the HUD added clutter.
+- **What I fixed:**
+  1. **Chat card dead band and detached link:** the card is content-sized (min 360px at xl) and "Currently building"
+     sits 16px under it. On mobile the link comes after the CTAs (the wrapper is `display: contents`).
+  2. **Greeting too large:** 34px mono → 22–24px sans.
+  3. **Experience:** closed cards are 88% wide, not 860px (the open card still widens to the full column). Commit
+     nodes are re-aligned to the title.
+  4. **Portrait under-graded:** a stronger vignette and top darkening pull the light-grey studio backdrop toward ink,
+     so the face carries the light. The corner brackets now read.
+  5. **HUD:** both readouts sit at the bottom of the gutters and read the same direction. The clock stays because
+     Update 2 asks for Beirut time + commit.
+  6. **Ion as text:** typewriter carets are chalk now.
+  7. **Journey dim:** the background drops to 22%, not 40%.
+  8. **Mobile chat header truncated:** the mode status stacks under "Ahmad's assistant" below 640px.
+- **Not changed:**
+  - **Skill chips losing borders:** those chips weren't touched, so this is a misread.
+  - **"Static ion dot":** that was the cursor at the screenshot's pointer position.

@@ -4,8 +4,14 @@ import { expect, test } from "./fixtures";
 
 const LOCAL = !process.env.BASE_URL;
 
+/** Wait until React has hydrated (clicks before that hit server HTML without handlers). */
+async function hydrated(page: import("@playwright/test").Page) {
+  await expect(page.locator("#chat[data-hydrated]")).toHaveCount(1);
+}
+
 test("an experience card opens to the full column width and wraps all its content", async ({ page }) => {
   await page.goto("/#experience");
+  await hydrated(page);
   const head = page.getByRole("button", { name: /^Publicis Groupe/ });
   await head.click();
   await expect(head).toHaveAttribute("aria-expanded", "true");
@@ -27,6 +33,7 @@ test("an experience card opens to the full column width and wraps all its conten
 
 test("only one experience card is open at a time, and Esc closes it", async ({ page }) => {
   await page.goto("/#experience");
+  await hydrated(page);
   const first = page.getByRole("button", { name: /^Publicis Groupe/ });
   const second = page.getByRole("button", { name: /^Vanrise Solutions/ });
   await first.click();
@@ -45,6 +52,7 @@ test("only one experience card is open at a time, and Esc closes it", async ({ p
 
 test("the project dialog opens, traps focus, closes on Esc and returns focus to the card", async ({ page }) => {
   await page.goto("/#projects");
+  await hydrated(page);
   const name = projects[0].name;
   const open = page.getByRole("button", { name: new RegExp(`^${name}\\s*: open details$`) });
   await open.click();

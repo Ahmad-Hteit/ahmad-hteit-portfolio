@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { profile, type Experience as Job } from "@/content/profile";
-import { Flip, gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, loadFlip, motionOk, ScrollTrigger, useGSAP, type FlipPlugin } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
 import { getLenis } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -25,16 +25,32 @@ export function Experience() {
   const root = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const reduced = useReducedMotion();
-  const flipState = useRef<Flip.FlipState | null>(null);
+  const flipState = useRef<ReturnType<typeof FlipPlugin.getState> | null>(null);
+  const flipRef = useRef<typeof FlipPlugin | null>(null);
   const opened = useRef<string | null>(null);
+  const toggled = useRef(false);
 
   const fx = useFxReady();
+
+  // Load Flip once the visitor starts interacting; until then (or under reduced motion) entries open instantly.
+  useEffect(() => {
+    if (!fx || reduced) return;
+    let live = true;
+    loadFlip().then((F) => {
+      if (live) flipRef.current = F;
+    });
+    return () => {
+      live = false;
+    };
+  }, [fx, reduced]);
 
   const toggle = useCallback(
     (id: string | null) => {
       const cards = root.current?.querySelectorAll("[data-card]");
-      flipState.current = !reduced && cards?.length ? Flip.getState(cards) : null;
+      const F = flipRef.current;
+      flipState.current = F && !reduced && cards?.length ? F.getState(cards) : null;
       opened.current = id;
+      toggled.current = true;
       setOpen(id);
     },
     [reduced],
@@ -42,6 +58,9 @@ export function Experience() {
 
   // After React commits the new open/closed layout: grow/shrink every card from its old box, then reveal details.
   useLayoutEffect(() => {
+    // Only after a visitor opens or closes an entry (never on mount: a refresh there costs a full layout pass).
+    if (!toggled.current) return;
+    toggled.current = false;
     const state = flipState.current;
     flipState.current = null;
     const id = opened.current;
@@ -63,7 +82,7 @@ export function Experience() {
     const details = card?.querySelectorAll("[data-detail]");
     if (details?.length) gsap.set(details, { opacity: 0, y: 10 });
     const tl = gsap.timeline({ onComplete: finish });
-    tl.add(Flip.from(state, { targets: root.current!.querySelectorAll("[data-card]"), duration: 0.55, ease: "expo.inOut", scale: false, simple: true }));
+    tl.add(flipRef.current!.from(state, { targets: root.current!.querySelectorAll("[data-card]"), duration: 0.55, ease: "expo.inOut", scale: false, simple: true }));
     if (details?.length) tl.to(details, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.05 }, ">-0.12");
     return () => {
       tl.kill();
@@ -144,6 +163,7 @@ export function Experience() {
                 <li
                   key={e.id}
                   data-entry
+                  data-open={isOpen}
                   className="exp-entry relative pl-12 md:pl-20"
                   onKeyDown={(ev) => {
                     if (ev.key === "Escape" && isOpen) {
@@ -157,14 +177,14 @@ export function Experience() {
                   <span
                     data-node
                     aria-hidden
-                    className={`exp-node absolute top-7 size-3 rounded-full border-2 border-ink ${
+                    className={`exp-node absolute top-[26px] size-3 md:top-[34px] rounded-full border-2 border-ink ${
                       branch ? "left-[9px] bg-mist md:left-[37px]" : "left-[9px] bg-chalk"
                     }`}
                   />
                   <div
                     data-card={e.id}
                     data-open={isOpen}
-                    className={`glass ic rounded-[20px] ${isOpen ? "w-full" : "w-full lg:w-[min(100%,860px)]"}`}
+                    className={`glass ic rounded-[20px] ${isOpen ? "w-full" : "w-full lg:w-[88%]"}`}
                   >
                     <button
                       id={headId}

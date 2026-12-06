@@ -407,7 +407,7 @@
     transition: opacity 0.8s ease;
   }
   .lab-bg[data-dim="true"] {
-    opacity: 0.4;
+    opacity: 0.22;
   }
   /* Aurora: two soft lights on the same diagonal as the glass borders. Gradients only (no filter blur), animated
      with transforms so the compositor does the work. */
@@ -571,15 +571,14 @@
     overflow: hidden;
     pointer-events: none;
   }
+  /* Full-height layer whose bottom edge is the scan line; it travels by transform (no layout shift). */
   .chat-scan::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 48px;
-    background: linear-gradient(to bottom, transparent, rgb(92 200 255 / 0.08) 85%, rgb(92 200 255 / 0.7) 98%, transparent);
+    inset: 0;
+    background: linear-gradient(to bottom, transparent calc(100% - 56px), rgb(92 200 255 / 0.08) calc(100% - 8px), rgb(92 200 255 / 0.7) calc(100% - 2px), transparent);
     opacity: 0;
+    transform: translateY(-100%);
   }
   html.motion-ok .chat-card[data-power="on"] .chat-scan::before {
     animation: card-scan 1s var(--ease-expo) 1 both;
@@ -587,14 +586,14 @@
   @keyframes card-scan {
     0% {
       opacity: 1;
-      top: -48px;
+      transform: translateY(-100%);
     }
     80% {
       opacity: 1;
     }
     100% {
       opacity: 0;
-      top: 100%;
+      transform: translateY(0);
     }
   }
   /* Before power-on (motion allowed) the greeting waits to be typed; a CSS fallback reveals it if JS never runs. */
@@ -613,7 +612,7 @@
     height: 0.9em;
     margin-left: 2px;
     vertical-align: -0.1em;
-    background: var(--color-ion);
+    background: var(--color-chalk);
     animation: caret 1s steps(1) infinite;
   }
   @keyframes caret {
@@ -730,7 +729,8 @@
     .ic:hover {
       translate: 0 -3px;
     }
-    .ic-group:has(.ic:hover) .ic:not(:hover):not(:focus-within) {
+    /* lib/interactive-card.ts marks the group and the card under the pointer (no :has(), cheaper restyles). */
+    .ic-group[data-hot] .ic:not([data-hot]):not(:focus-within) {
       opacity: 0.62;
     }
   }
@@ -758,10 +758,10 @@
       background-color 0.35s ease,
       scale 0.35s var(--ease-expo);
   }
-  .exp-entry:has(.ic:is(:hover, :focus-within, [data-open="true"])) .exp-seg {
+  .exp-entry:is([data-hot], [data-open="true"], :focus-within) .exp-seg {
     opacity: 0.8;
   }
-  .exp-entry:has(.ic:is(:hover, :focus-within, [data-open="true"])) .exp-node {
+  .exp-entry:is([data-hot], [data-open="true"], :focus-within) .exp-node {
     background-color: var(--color-ion);
     box-shadow: 0 0 0 4px rgb(92 200 255 / 0.18), 0 0 16px 2px rgb(92 200 255 / 0.55);
     scale: 1.15;
@@ -834,18 +834,20 @@
       radial-gradient(70% 55% at 35% 25%, rgb(255 190 110 / 0.28), transparent 70%),
       linear-gradient(to top, rgb(60 120 190 / 0.26), transparent 50%);
   }
+  /* The studio backdrop is light grey: pull its corners and top down toward ink so the face carries the light. */
   .photo-vignette {
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(120% 90% at 50% 30%, transparent 55%, rgb(7 10 16 / 0.55) 100%),
+      radial-gradient(75% 60% at 50% 38%, transparent 40%, rgb(7 10 16 / 0.5) 80%, rgb(7 10 16 / 0.78) 100%),
+      linear-gradient(to bottom, rgb(7 10 16 / 0.35), transparent 22%),
       linear-gradient(to top, var(--color-panel) 0%, rgb(14 19 28 / 0.6) 18%, transparent 40%);
   }
   .photo-scan {
     position: absolute;
     left: 0;
     right: 0;
-    top: 100%;
+    top: 0;
     height: 2px;
     z-index: 3;
     opacity: 0;
@@ -931,8 +933,7 @@
   }
   .hud-right {
     right: 12px;
-    bottom: auto;
-    top: 40px;
+    rotate: 180deg;
   }
   .hud-viewport > i {
     border-color: rgb(138 148 166 / 0.35);
@@ -1091,12 +1092,10 @@
   .cursor-scan::before {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--color-ion), transparent);
+    inset: 0;
+    background: linear-gradient(to bottom, transparent calc(100% - 2px), var(--color-ion) calc(100% - 2px));
     opacity: 0;
+    transform: translateY(-100%);
   }
   .cursor-ring.scan[data-state="locate"] .cursor-scan::before {
     animation: box-scan 0.5s var(--ease-expo) 1;
@@ -1104,14 +1103,14 @@
   @keyframes box-scan {
     0% {
       opacity: 1;
-      top: 0;
+      transform: translateY(-100%);
     }
     85% {
       opacity: 1;
     }
     100% {
       opacity: 0;
-      top: calc(100% - 2px);
+      transform: translateY(0);
     }
   }
 
