@@ -394,10 +394,20 @@
     flex-direction: column;
     gap: 72px;
   }
+  .journey {
+    /* Device glows extend past their frames; never let them widen the page. */
+    overflow-x: clip;
+  }
   .journey[data-mode="static"] .station {
     display: grid;
     gap: 28px;
     align-items: center;
+  }
+  .journey[data-mode="static"] .station > * {
+    min-width: 0;
+  }
+  .steps code {
+    overflow-wrap: anywhere;
   }
   @media (min-width: 900px) {
     .journey[data-mode="static"] .journey-stage {

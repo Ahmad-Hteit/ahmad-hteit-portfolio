@@ -3,7 +3,7 @@
 import { AnimatePresence, m } from "motion/react";
 import { useRef, useState } from "react";
 import { profile, type Experience as Job } from "@/content/profile";
-import { gsap, motionOk, useGSAP } from "@/lib/gsap";
+import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 /** Branch (TwoWayTech) first: it runs alongside everything, so it sits at the top of its own lane. */
@@ -26,16 +26,29 @@ export function Experience() {
       const mm = gsap.matchMedia();
       mm.add(motionOk, () => {
         const lines = gsap.utils.toArray<SVGPathElement>("[data-graph-line]");
-        const list = root.current!.querySelector("[data-graph]");
+        const list = root.current!.querySelector<HTMLElement>("[data-graph]")!;
+        // Lines match the list's real height, re-measured on every ScrollTrigger refresh (e.g. an entry expands).
+        const fit = () => {
+          const h = list.offsetHeight;
+          lines.forEach((l) => l.setAttribute("d", `M${l.dataset.x} 12 L${l.dataset.x} ${h}`));
+        };
+        fit();
+        ScrollTrigger.addEventListener("refreshInit", fit);
         gsap.fromTo(
           lines,
           { drawSVG: "0%" },
           {
             drawSVG: "100%",
             ease: "power2.inOut",
-            scrollTrigger: { trigger: list, start: "top 75%", end: "bottom 60%", scrub: 0.6 },
+            scrollTrigger: { trigger: list, start: "top 75%", end: "bottom 60%", scrub: 0.6, invalidateOnRefresh: true },
           },
         );
+        let pending = 0;
+        const ro = new ResizeObserver(() => {
+          cancelAnimationFrame(pending);
+          pending = requestAnimationFrame(() => ScrollTrigger.refresh());
+        });
+        ro.observe(list);
         gsap.utils.toArray<HTMLElement>("[data-node]").forEach((node) => {
           gsap.from(node, {
             scale: 0,
@@ -52,6 +65,11 @@ export function Experience() {
           stagger: 0.06,
           scrollTrigger: { trigger: list, start: "top 80%", once: true },
         });
+        return () => {
+          ro.disconnect();
+          cancelAnimationFrame(pending);
+          ScrollTrigger.removeEventListener("refreshInit", fit);
+        };
       });
     },
     { scope: root },
@@ -68,23 +86,10 @@ export function Experience() {
 
         <div data-graph className="relative mt-12">
           {/* Lanes: main at 15px, branch at 43px (desktop). Mobile collapses to the main lane. */}
-          <svg
-            aria-hidden
-            className="pointer-events-none absolute top-0 left-0 h-full w-[60px]"
-            viewBox="0 0 60 1000"
-            preserveAspectRatio="none"
-          >
-            <path data-graph-line d="M15 12 L15 1000" stroke="#8A94A6" strokeOpacity="0.55" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-            <path
-              data-graph-line
-              className="hidden md:block"
-              d="M43 12 L43 1000"
-              stroke="#8A94A6"
-              strokeOpacity="0.3"
-              strokeWidth="1.5"
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-            />
+          {/* Pixel geometry (no viewBox): the paths run past the box and are clipped until JS sets exact lengths. */}
+          <svg aria-hidden className="pointer-events-none absolute top-0 left-0 h-full w-[60px] overflow-hidden">
+            <path data-graph-line data-x="15" d="M15 12 L15 8000" stroke="#8A94A6" strokeOpacity="0.55" strokeWidth="1.5" fill="none" />
+            <path data-graph-line data-x="43" className="hidden md:block" d="M43 12 L43 8000" stroke="#8A94A6" strokeOpacity="0.3" strokeWidth="1.5" fill="none" />
           </svg>
 
           <ol className="flex flex-col gap-3">

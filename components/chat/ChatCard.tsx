@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { AnimatePresence, m } from "motion/react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -17,7 +18,8 @@ import { matchIntent } from "@/lib/chat-engine";
 import { getLenis } from "@/lib/scroll";
 import { useMediaQuery, useReducedMotion } from "@/lib/use-reduced-motion";
 import { CloseIcon, SendIcon } from "@/components/chrome/icons";
-import { ChatBlockView } from "./blocks";
+// Rich blocks only render after a reply, so they load on demand.
+const ChatBlockView = dynamic(() => import("./blocks").then((m) => m.ChatBlockView), { ssr: false });
 
 export type ChatMessage = {
   id: string;

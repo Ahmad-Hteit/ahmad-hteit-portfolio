@@ -56,22 +56,15 @@ export function HeroName() {
         </span>
       </h1>
       <div className="relative mt-1 flex w-full max-w-[min(100%,40rem)] flex-col items-end md:mt-2" aria-hidden={false}>
-        <svg
-          viewBox="0 0 460 44"
-          preserveAspectRatio="none"
-          className="h-6 w-[78%] max-w-[28rem] text-run md:h-9"
-          aria-hidden
-          focusable="false"
-        >
+        <svg viewBox="0 0 460 44" className="h-auto w-[78%] max-w-[28rem] text-run" aria-hidden focusable="false">
           <path
             data-annot-path
             className="annot-path"
             d="M6 30 C 70 21, 170 17, 270 20 C 330 22, 380 27, 408 22 C 436 17, 438 4, 424 5 C 408 6, 410 30, 452 36"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="3"
             strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
           />
         </svg>
         <p
