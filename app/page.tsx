@@ -1,4 +1,6 @@
 import { Boot } from "@/components/boot/Boot";
+import { SiteBackground } from "@/components/bg/SiteBackground";
+import { Hud } from "@/components/chrome/Hud";
 import { Nav } from "@/components/chrome/Nav";
 import { ScrollProgress } from "@/components/chrome/ScrollProgress";
 import { SectionRail } from "@/components/chrome/SectionRail";
@@ -6,6 +8,7 @@ import { Hero } from "@/components/hero/Hero";
 import { Journey } from "@/components/journey/Journey";
 import { PersonJsonLd } from "@/components/PersonJsonLd";
 import { ClientEffects } from "@/components/providers/ClientEffects";
+import { HeadingReveals } from "@/components/providers/HeadingReveals";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 import { About } from "@/components/sections/About";
 import { Contact } from "@/components/sections/Contact";
@@ -19,6 +22,8 @@ export default function Home() {
   // AI chat turns on only when the server has a key. The value never reaches the client.
   // CHAT_AI=off forces the scripted engine (the test suite uses it so tests never call a paid API).
   const aiEnabled = Boolean(process.env.ANTHROPIC_API_KEY) && process.env.CHAT_AI !== "off";
+  // The deployed commit for the HUD; "local" outside Vercel (never a made-up hash).
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
 
   return (
     <MotionProvider>
@@ -28,9 +33,11 @@ export default function Home() {
       >
         Skip to content
       </a>
+      <SiteBackground />
       <ScrollProgress />
       <Nav />
       <SectionRail />
+      <Hud commit={commit} />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero aiEnabled={aiEnabled} />
         <Journey />
@@ -44,6 +51,7 @@ export default function Home() {
       <Footer />
       <Boot />
       <ClientEffects />
+      <HeadingReveals />
       <PersonJsonLd />
     </MotionProvider>
   );

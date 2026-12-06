@@ -9,10 +9,14 @@ import {
   chatGreeting,
   chatIntro,
   chatMaxLength,
+  chatMode,
+  chatNudge,
   chatPlaceholder,
   chips,
+  placeholderExamples,
   type ChatBlock,
 } from "@/content/chat";
+import { whenBootDone } from "@/lib/boot";
 import { profile } from "@/content/profile";
 import { matchIntent } from "@/lib/chat-engine";
 import { getLenis } from "@/lib/scroll";
@@ -44,8 +48,33 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
   const threadRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const titleId = useId();
+  const [focused, setFocused] = useState(false);
+  const [powered, setPowered] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const touched = useRef(false);
 
   const sheet = expanded && isMobile;
+
+  // Power-on, once per page view, right after the boot hands off: scan line, ring lights up, greeting types in.
+  useEffect(() => whenBootDone(() => setPowered(true)), []);
+
+  // Idle nudge: if nobody touches the chat within 10 s of power-on, a hint bubbles out once per session.
+  useEffect(() => {
+    if (!powered) return;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("ah-nudge") === "1";
+    } catch {}
+    if (seen) return;
+    const t = window.setTimeout(() => {
+      if (touched.current) return;
+      setNudge(true);
+      try {
+        sessionStorage.setItem("ah-nudge", "1");
+      } catch {}
+    }, 10_000);
+    return () => window.clearTimeout(t);
+  }, [powered]);
 
   // Marks the card interactive (tests wait for it; before hydration Enter would submit the native form).
   useEffect(() => {
@@ -102,6 +131,8 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
     async (raw: string) => {
       const text = raw.trim().slice(0, chatMaxLength);
       if (!text || busy) return;
+      touched.current = true;
+      setNudge(false);
       setInput("");
       setExpanded(true);
       const user: ChatMessage = { id: nextId(), role: "user", text, done: true };
@@ -160,35 +191,48 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       layout={!isMobile && !reduced ? "size" : false}
       transition={{ type: "spring", stiffness: 260, damping: 32 }}
       onKeyDown={onKeyDown}
+      onPointerDown={() => {
+        touched.current = true;
+        setNudge(false);
+      }}
+      data-power={powered ? "on" : "off"}
       className={
         sheet
-          ? "fixed inset-0 z-[60] flex flex-col overscroll-contain bg-panel p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-          : `relative flex flex-col rounded-[20px] border border-line bg-panel p-4 md:p-5 ${expanded ? "md:h-[70vh]" : ""}`
+          ? "chat-card fixed inset-0 z-[60] flex flex-col overscroll-contain bg-panel p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+          : `chat-card glass relative flex flex-col rounded-[24px] p-4 md:p-6 xl:min-h-[440px] ${expanded ? "md:h-[70vh]" : ""}`
       }
     >
-      <div className="flex items-start gap-3">
-        {profile.avatar ? (
-          <Image
-            src={profile.avatar}
-            alt="Ahmad's avatar"
-            width={48}
-            height={48}
-            className="size-12 flex-none rounded-full bg-[#c6d6f7] object-cover"
-          />
-        ) : (
-          <span className="grid size-12 flex-none place-items-center rounded-full bg-line font-display text-sm font-bold">AH</span>
-        )}
-        <div className="min-w-0 flex-1">
-          <h2 id={titleId} className="text-lg leading-snug font-semibold text-chalk">
-            {chatGreeting}
-          </h2>
-          <p className="text-[15px] leading-snug text-mist">{chatIntro}</p>
-        </div>
+      {!sheet && (
+        <span aria-hidden className="chat-ring">
+          <span className="chat-ring-spin" />
+        </span>
+      )}
+      {!sheet && <span aria-hidden className="chat-scan" />}
+      <div className="flex items-center gap-3">
+        <span className="avatar-glow flex-none">
+          {profile.avatar ? (
+            <Image src={profile.avatar} alt="Ahmad's avatar" width={44} height={44} className="size-11 rounded-full bg-[#c6d6f7] object-cover" />
+          ) : (
+            <span className="grid size-11 place-items-center rounded-full bg-line font-display text-sm font-bold">AH</span>
+          )}
+        </span>
+        <p className="min-w-0 flex-1 truncate font-display text-[13px] font-semibold whitespace-nowrap text-chalk">{assistantName}</p>
+        <p data-chat-mode={aiEnabled ? "ai" : "scripted"} className="flex flex-none items-center gap-2 font-display text-[12px] whitespace-nowrap text-mist">
+          <span className={`chat-status-dot ${aiEnabled ? "is-ai" : ""}`} aria-hidden />
+          {aiEnabled ? chatMode.ai : chatMode.scripted}
+        </p>
         {expanded && (
-          <button type="button" onClick={collapse} className="btn btn-ghost -mt-1 -mr-1 size-11 p-0" aria-label="Collapse chat">
+          <button type="button" onClick={collapse} className="btn btn-ghost -my-1 -mr-1 size-11 p-0" aria-label="Collapse chat">
             <CloseIcon />
           </button>
         )}
+      </div>
+      <div className={expanded ? "mt-3" : "mt-6 md:mt-8"}>
+        <h2 id={titleId} className={`font-display leading-tight font-bold tracking-tight text-chalk ${expanded ? "text-xl" : "text-[28px] md:text-[34px]"}`}>
+          <span className="sr-only">{chatGreeting}</span>
+          <TypedGreeting text={chatGreeting} run={powered && !reduced} />
+        </h2>
+        <p className="mt-1 text-[16px] leading-snug text-mist">{chatIntro}</p>
       </div>
 
       <div
@@ -225,21 +269,16 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
         </ol>
       </div>
 
-      <div className={`mt-4 flex flex-wrap gap-2 ${expanded ? "hidden md:flex" : ""}`} role="group" aria-label="Suggested questions">
+      <div className={`mt-auto flex flex-wrap gap-2 pt-6 ${expanded ? "hidden md:flex" : ""}`} role="group" aria-label="Suggested questions">
         {chips.map((c) => (
-          <button
-            key={c.label}
-            type="button"
-            onClick={() => send(c.prompt)}
-            className="chip min-h-11 transition-colors hover:border-mist hover:bg-line/50 md:min-h-9"
-          >
+          <button key={c.label} type="button" onClick={() => send(c.prompt)} className="chip chat-chip min-h-11">
             {c.label}
           </button>
         ))}
       </div>
 
       <form
-        className="mt-3 flex items-center gap-2 rounded-full border border-line bg-ink/70 p-1 pl-4 focus-within:border-run focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-run"
+        className="chat-input relative mt-3 flex min-h-14 items-center gap-2 rounded-full bg-ink/70 p-1.5 pl-5"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -257,19 +296,43 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
           enterKeyHint="send"
           maxLength={chatMaxLength}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            touched.current = true;
+            setNudge(false);
+          }}
+          onFocus={() => {
+            setFocused(true);
+            touched.current = true;
+            setNudge(false);
+          }}
+          onBlur={() => setFocused(false)}
           placeholder={chatPlaceholder}
-          className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-chalk outline-none placeholder:text-mist"
+          data-typewriter={powered && !reduced ? "on" : "off"}
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-chalk outline-none placeholder:text-mist data-[typewriter=on]:placeholder:text-transparent"
         />
+        {powered && !reduced && !input && <TypewriterHint paused={focused} />}
         <button
           type="submit"
           aria-label="Send"
           disabled={busy}
-          className="grid size-11 flex-none place-items-center rounded-full bg-run text-ink transition-opacity disabled:opacity-50"
+          className="btn-run relative isolate grid size-11 flex-none place-items-center rounded-full text-ink transition-opacity disabled:opacity-50"
         >
           <SendIcon />
         </button>
       </form>
+      {nudge && !expanded && (
+        <button
+          type="button"
+          className="chat-nudge"
+          onClick={() => {
+            setNudge(false);
+            send(chatNudge);
+          }}
+        >
+          Try: {chatNudge}
+        </button>
+      )}
     </m.section>
   );
 }
@@ -314,5 +377,57 @@ function AssistantMessage({ msg, reduced, onChip }: { msg: ChatMessage; reduced:
         </m.div>
       )}
     </>
+  );
+}
+
+/** Types the greeting in once on power-on. Server HTML (and reduced motion) shows it whole. */
+function TypedGreeting({ text, run }: { text: string; run: boolean }) {
+  const chars = Array.from(text);
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (!run) return;
+    let i = 0;
+    const t = window.setInterval(() => {
+      i++;
+      setN(i);
+      if (i >= chars.length) window.clearInterval(t);
+    }, 45);
+    return () => window.clearInterval(t);
+  }, [run, chars.length]);
+  // Before power-on the CSS keeps it hidden (motion allowed); once running, start from zero.
+  const shown = n === null ? (run ? 0 : chars.length) : n;
+  return (
+    <span aria-hidden className="typed-greeting">
+      {chars.slice(0, shown).join("")}
+      {run && shown < chars.length && <span className="type-caret" />}
+      <span className="invisible">{chars.slice(shown).join("")}</span>
+    </span>
+  );
+}
+
+/** Visual typewriter placeholder cycling example questions; pauses while the input has focus. */
+function TypewriterHint({ paused }: { paused: boolean }) {
+  const [state, setState] = useState({ i: 0, len: 0, dir: 1 });
+  useEffect(() => {
+    if (paused) return;
+    const full = placeholderExamples[state.i];
+    const atEnd = state.dir === 1 && state.len >= full.length;
+    const atStart = state.dir === -1 && state.len <= 0;
+    const delay = atEnd ? 1800 : atStart ? 350 : state.dir === 1 ? 55 : 22;
+    const t = window.setTimeout(() => {
+      setState((s) => {
+        if (atEnd) return { ...s, dir: -1 };
+        if (atStart) return { i: (s.i + 1) % placeholderExamples.length, len: 0, dir: 1 };
+        return { ...s, len: s.len + s.dir };
+      });
+    }, delay);
+    return () => window.clearTimeout(t);
+  }, [paused, state]);
+  const text = placeholderExamples[state.i].slice(0, state.len);
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-y-0 left-5 right-16 flex items-center overflow-hidden text-[16px] whitespace-nowrap text-mist">
+      Ask: {text}
+      <span className="type-caret" />
+    </span>
   );
 }

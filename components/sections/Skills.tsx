@@ -79,7 +79,7 @@ export function Skills() {
 function Panel({ active, reduced, id, compact = false }: { active: Active; reduced: boolean; id?: string; compact?: boolean }) {
   const places = usedIn[active.tool];
   return (
-    <div id={id} aria-live="polite" className={`rounded-[16px] border border-line bg-panel ${compact ? "p-4" : "p-5"}`}>
+    <div id={id} aria-live="polite" className={`glass rounded-[16px] ${compact ? "p-4" : "p-5"}`}>
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={active.tool}

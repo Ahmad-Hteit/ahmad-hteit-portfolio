@@ -4,7 +4,6 @@ import { ExternalIcon, GitHubIcon, LinkedInIcon, MailIcon } from "@/components/c
 import { HeroName } from "./HeroName";
 import { LocalTime } from "./LocalTime";
 import { HeroActions } from "./HeroActions";
-import { HeroBackdrop } from "./HeroBackdrop";
 
 const keywords = ["Playwright", "Appium", "k6", "TwoWayTech"];
 
@@ -28,9 +27,9 @@ function Lede({ text }: { text: string }) {
 export function Hero({ aiEnabled }: { aiEnabled: boolean }) {
   return (
     <section id="hero" aria-labelledby="hero-title" className="relative pt-24 pb-14 md:pt-32 lg:min-h-[100svh] lg:pb-16">
-      <HeroBackdrop />
-      <div className="page grid-12 gap-y-10 lg:gap-y-12">
-        <div className="col-span-12 flex flex-col lg:col-span-7">
+      {/* Mobile order: name + role, then the chat, then the lede. Desktop: 6/6 split, chat beside the name. */}
+      <div className="page grid-12 gap-y-8 lg:gap-y-10">
+        <div className="col-span-12 flex flex-col lg:col-span-6 lg:row-start-1">
           <p className="flex items-center gap-3 text-sm text-mist">
             <span className="pulse-dot run-accent" aria-hidden />
             {profile.now.text}
@@ -41,20 +40,26 @@ export function Hero({ aiEnabled }: { aiEnabled: boolean }) {
           </div>
 
           <p className="mt-8 text-lg text-chalk">{profile.role}, {profile.location.city}.</p>
-          <p className="mt-3 max-w-[46ch] text-lg text-mist">
+        </div>
+
+        <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:self-start lg:pt-2">
+          <ChatCard aiEnabled={aiEnabled} />
+        </div>
+
+        <div className="col-span-12 flex flex-col lg:col-span-6 lg:row-start-2">
+          <p className="max-w-[46ch] text-lg text-mist">
             <Lede text={profile.lede} />
           </p>
 
           <HeroActions />
         </div>
 
-        <div className="col-span-12 flex flex-col gap-4 lg:col-span-5 lg:pt-2">
-          <ChatCard aiEnabled={aiEnabled} />
+        <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-2 lg:self-end">
           <a
             href={profile.building.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center justify-between gap-4 rounded-[16px] border border-line bg-panel/70 px-4 py-3 transition-colors hover:border-mist"
+            className="glass group flex items-center justify-between gap-4 rounded-[16px] px-4 py-3"
           >
             <span>
               <span className="block text-sm text-mist">Currently building</span>

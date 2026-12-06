@@ -44,7 +44,7 @@ export function ProofTile() {
   );
 
   return (
-    <div ref={ref} className="flex flex-col justify-between rounded-[16px] border border-line p-6">
+    <div ref={ref} className="glass flex flex-col justify-between rounded-[16px] p-6 lg:col-span-2">
       <h3 className="text-sm text-mist">The proof</h3>
       <div>
         <p className="text-sm text-mist">{label}</p>

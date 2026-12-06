@@ -45,6 +45,10 @@ export const profile = {
   // TODO(Ahmad): the current CV has no ET3 Labs role yet. Drop an updated PDF in _input/ and re-run the script.
   cv: "/cv/Ahmad-Hteit-CV.pdf" as string | null,
   photo: "/images/ahmad.webp" as string | null,
+  /** Tall crop of the same photo for the About feature (828×1254, from _input/photo.jpg). */
+  portrait: "/images/ahmad-portrait.webp" as string | null,
+  /** The readout on the About portrait. */
+  portraitLabel: "Ahmad Hteit · QA + Dev · Beirut",
   avatar: "/images/avatar.webp" as string | null,
   building: { name: "TwoWayTech OS", href: "https://twowaytech-website.vercel.app" },
   principles: [
@@ -166,6 +170,11 @@ export type Project = {
   isPublic: boolean;
   /** Path under /public, or null for the stylized preview. */
   image: string | null;
+  // TODO(Ahmad): optional detail-panel fields. They stay hidden until filled, and only with real facts.
+  /** Your role on the project, e.g. "Built the test suite and the CI pipeline". */
+  role?: string;
+  /** Outcomes you can stand behind, one per line. */
+  results?: string[];
 };
 
 export const projects: Project[] = [

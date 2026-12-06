@@ -27,6 +27,17 @@ const jobs = [
   ["_input/baladiya360-page.png", "public/projects/baladiya360.webp", 1600],
 ];
 
+// About portrait: a tall centre crop at full source height (≈2× the displayed size), quality 85.
+if (await exists("_input/photo.jpg")) {
+  const meta = await sharp("_input/photo.jpg").metadata();
+  const w = Math.round(meta.height * 0.66);
+  await sharp("_input/photo.jpg")
+    .extract({ left: Math.round((meta.width - w) / 2), top: 0, width: w, height: meta.height })
+    .webp({ quality: 85 })
+    .toFile("public/images/ahmad-portrait.webp");
+  console.log("_input/photo.jpg → public/images/ahmad-portrait.webp");
+}
+
 for (const [src, out, width] of jobs) {
   if (!(await exists(src))) {
     console.warn("missing", src);

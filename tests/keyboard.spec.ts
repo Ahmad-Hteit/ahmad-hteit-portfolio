@@ -15,7 +15,7 @@ test("keyboard reachable @boot", async ({ page }) => {
   if (width >= 1024) {
     // Desktop: nav → hero buttons → chat, each with a visible focus ring.
     const seen: string[] = [];
-    for (let i = 0; i < 30 && !seen.some((s) => s.startsWith("Ask anything")); i++) {
+    for (let i = 0; i < 30 && !seen.includes("See how I test"); i++) {
       await page.keyboard.press("Tab");
       const label = await focusedLabel(page);
       seen.push(label);
@@ -34,9 +34,10 @@ test("keyboard reachable @boot", async ({ page }) => {
     const nav = seen.indexOf("How I test");
     const heroCta = seen.indexOf("See how I test");
     const chat = seen.findIndex((s) => s.startsWith("Ask anything") || s === "What he tests");
+    // DOM order since Update 2: nav → name → chat (it sits under the name on mobile) → lede and CTAs.
     expect(nav, seen.join(" | ")).toBeGreaterThan(-1);
-    expect(heroCta).toBeGreaterThan(nav);
-    expect(chat).toBeGreaterThan(heroCta);
+    expect(chat, seen.join(" | ")).toBeGreaterThan(nav);
+    expect(heroCta, seen.join(" | ")).toBeGreaterThan(chat);
   } else {
     // Mobile: the menu traps focus and closes on Esc.
     const menuButton = page.getByRole("button", { name: "Menu" });

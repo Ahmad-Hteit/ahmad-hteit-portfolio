@@ -36,6 +36,10 @@ export const chatGreeting = "Hey, I'm Ahmad 👋";
 export const chatIntro = "Ask my assistant about my work.";
 export const chatPlaceholder = "Ask anything, e.g. does he use Appium?";
 export const chatMaxLength = 500;
+/** Cycled by the input's typewriter placeholder (visual only; screen readers get the static placeholder). */
+export const placeholderExamples = ["does he use Appium?", "what's his k6 setup?", "show me his projects"];
+export const chatNudge = "does he use Appium?";
+export const chatMode = { ai: "AI · online", scripted: "Quick answers" };
 
 export const intents: Intent[] = [
   // Only active while a CV is published; otherwise "cv"/"resume" fall through to contact below.

@@ -123,3 +123,81 @@
 - Initial JS 278.6 kB gz (budget about 230). Reason and next step are in docs/REPORT.md.
 
 **Done.** See docs/REPORT.md.
+
+---
+
+# Update 2 (docs/UPDATE-2.md)
+
+## 2026-12-06 · Checkpoint A: CV + AI key
+
+**Done**
+- **CV:** `_input/cv.pdf` was always there. The first build left it out on purpose because its header lists a phone
+  number. It still does, and it still has no ET3 Labs role.
+  - New `scripts/redact-cv.mjs` (MuPDF, dev dependency) deletes phone-like text from the page content. It is a real
+    redaction, not a black box. Dates are kept, and `tel:` links are dropped.
+  - `prepare-assets.mjs --cv` accepts any single `*.pdf` in `_input/` and runs it through the redaction.
+  - Verified with pdftotext: no phone left, 643 of 647 words kept. The only links are mailto, LinkedIn and GitHub.
+  - `profile.cv` is set again. Hero, nav, mobile menu, Contact and the chat contact block show "Download CV".
+  - New `resume` intent ("cv", "resume", …) shows the ResumeCard. The AI route gets a `showResume` tool.
+  - The production spec now asserts `/cv/Ahmad-Hteit-CV.pdf` returns 200 and `application/pdf`.
+- **AI key:** it was in `.env.local` (`grep -c` → 1; `.env` doesn't exist).
+  - Production had no variables. The key was piped from the file into `vercel env add ANTHROPIC_API_KEY production --sensitive` (Secret), so the value never appeared on screen.
+  - Redeployed, since `aiEnabled` is computed at build time on the static page.
+- **Verified on production:**
+  - "Would Ahmad be a good fit for a fintech QA role?" got a tailored, fact-only answer: no fintech in the profile;
+    Vanrise billing, SQL, k6 p95; suggests email.
+  - The first answer was cut off (`finishReason: length`) because Haiku 5.5's thinking tokens count toward the
+    350-token cap. Thinking is now disabled for Haiku (effort low). Re-run: `finishReason: stop`.
+  - 500-character cap: an instruction placed after character 500 ("reply only BANANA") was ignored. The reply answered
+    the first part.
+  - Rate limit: 20 malformed POSTs → 400, then 429 from request 21. The limit runs before the body is parsed, so this
+    test cost nothing.
+
+## Design plan: "a night lab lit by its instruments"
+
+**Color.** Ink #070A10 is the room. Panel #0E131C appears as glass at 60%. Line #1C2430. Chalk #ECEFF4. Mist #8A94A6.
+Run #FFB224 is the **key light**, low and bottom-left. The new **ion #5CC8FF is the rim light**, high and top-right.
+Pass and fail stay semantic.
+**Type.** Unchanged: Martian Mono (display, wdth axis), Hanken Grotesk (body), Caveat (the one annotation).
+**Layout.** Unchanged except the hero, which goes 7/5 → 6/6 so the chat card reads as an instrument panel beside the
+name:
+```
+┌ nav glass ───────────────────────────────────────────────┐
+│ Ahmad             │ ╭─ chat (conic amber→ion ring) ──╮ │
+│ Hteit             │ │ ◉ Ahmad's assistant  ● AI·online│ │
+│ ~~ breaks things  │ │ chips …                         │ │
+│ role / bio / CTAs │ │ [ typewriter question … ] (→)   │ │
+│                   │ ╰─────────────────────────────────╯ │
+└───────────────────────────────────────────────────────────┘
+⌜ corner brackets                                  ⌝  (≥1280)
+⌞ web.spec.ts · 2/5                 Beirut 22:41 · a1b2c3d ⌟
+```
+
+**Principles**
+1. **One light model.** The aurora puts amber bottom-left and ion top-right. Every glass border is a gradient on that
+   same diagonal: amber at the bottom-left corner, ion at the top-right, line in between. The site looks lit from two
+   real sources, not decorated.
+2. **Ion means "live."** Ion appears only where something is happening or answering the visitor: pointer light,
+   signals, focus rings, the open card, the AI status. Nothing static is ion.
+3. **Spend boldness once.** The chat card is the bold element: rotating ring, power-on, typewriter. Everything else
+   lights up only when the visitor touches it: card spotlights, reticle, photo tilt.
+4. **The HUD only shows real state:** the current spec, run progress, Beirut time and the real commit sha. No fake
+   numbers.
+
+**Critique against the brief and the generic default**
+- *Risk: glass on every surface becomes the SaaS-card kit* (identical cards, gradient washes). Change: the gradient
+  border isn't uniform decoration. It is fixed to the light diagonal at very low alpha (ion 22%, amber 18%) and only
+  brightens toward the pointer on interactive cards. No gradient fills, and radii keep their hierarchy (tile 16,
+  card 20, device 28).
+- *Risk: HUD corner brackets are sci-fi cosmetics.* Change: brackets are 14px hairlines at 35% mist, only at ≥ 1280px,
+  and they frame the two readouts with real data. If a readout has no data (no commit sha locally), it shows "local",
+  never a fake hash.
+- *Risk: background noise competes with the copy.* Change: the aurora is CSS (cheap, and doubles as the reduced-motion
+  static gradient). Pulses are few and short. Wireframes are ≤ 10% alpha and dim to 40% in the Journey and under
+  reading sections. Grain is at 5%.
+- *Risk: too many glowing things at once* (conic ring + aurora + fluid + reticle). Change: the conic ring rotates once
+  every 10 s at low alpha and brightens only on hover/focus. The fluid uses `screen` blending at modest intensity. The
+  reticle's glow is a single soft shadow-free halo (no drop shadows: glow = blurred background, not box-shadow).
+- *Template chrome check:* no all-caps eyebrows (the `*.spec.ts` labels are already lowercase file names, not
+  eyebrows). The HUD readout uses " · " separators because it is literally a status bar. That is the one allowed
+  place; the photo readout is the second, as the update asks.

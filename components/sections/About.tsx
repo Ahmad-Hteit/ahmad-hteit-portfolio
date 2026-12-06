@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { profile } from "@/content/profile";
 import { LocalTime } from "@/components/hero/LocalTime";
+import { PhotoFeature } from "./PhotoFeature";
 import { ProofTile } from "./ProofTile";
 import { Reveal } from "./Reveal";
 
@@ -16,27 +16,12 @@ export function About() {
           <p className="prose-measure mt-4 text-lg text-mist">{profile.summary}</p>
         </Reveal>
 
-        <Reveal className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-4 md:grid-rows-[repeat(3,minmax(190px,auto))]" stagger>
-          {/* Photo 2×2 */}
-          <div className="grain relative min-h-[380px] overflow-hidden rounded-[16px] border border-line bg-panel md:col-span-2 md:row-span-2 md:min-h-0">
-            {profile.photo ? (
-              <Image
-                src={profile.photo}
-                alt="Portrait of Ahmad Hteit"
-                fill
-                sizes="(max-width: 768px) 100vw, 640px"
-                className="object-cover object-[50%_25%] grayscale-[35%]"
-              />
-            ) : (
-              <span className="absolute inset-0 grid place-items-center font-display text-[120px] font-extrabold text-line">AH</span>
-            )}
-            <p className="absolute bottom-4 left-4 z-10 rounded-full border border-line bg-ink/70 px-3 py-1.5 text-sm text-chalk backdrop-blur-sm">
-              {profile.name} · {profile.location.city}
-            </p>
-          </div>
+        {/* lg: a tall portrait (2 of 6 columns, 3 rows) beside four tiles. md: 2×2 photo. Mobile: stacked. */}
+        <Reveal className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-6 lg:grid-rows-[repeat(3,minmax(200px,auto))]" stagger>
+          <PhotoFeature className="aspect-[4/5] md:col-span-2 md:row-span-2 md:aspect-auto md:min-h-[420px] lg:row-span-3" />
 
           {/* How I work */}
-          <div className="flex flex-col justify-between rounded-[16px] border border-line p-6 md:col-span-2">
+          <div className="glass flex flex-col justify-between rounded-[16px] p-6 md:col-span-2 lg:col-span-4">
             <h3 className="text-sm text-mist">How I work</h3>
             <ol className="mt-4 flex flex-col gap-3">
               {profile.principles.map((p, i) => (
@@ -52,7 +37,7 @@ export function About() {
           <ProofTile />
 
           {/* Location */}
-          <div className="flex flex-col justify-between rounded-[16px] bg-panel p-6">
+          <div className="glass flex flex-col justify-between rounded-[16px] p-6 lg:col-span-2">
             <h3 className="text-sm text-mist">Location</h3>
             <div>
               <p className="font-display text-xl font-semibold">
@@ -67,7 +52,7 @@ export function About() {
           </div>
 
           {/* Certifications */}
-          <div className="rounded-[16px] border border-line p-6 md:col-span-2">
+          <div className="glass rounded-[16px] p-6 md:col-span-2">
             <h3 className="text-sm text-mist">Certifications</h3>
             <ul className="mt-4 divide-y divide-line">
               {profile.certifications.map((c) => (
@@ -80,7 +65,7 @@ export function About() {
           </div>
 
           {/* Education */}
-          <div className="flex flex-col justify-between rounded-[16px] bg-panel p-6 md:col-span-2">
+          <div className="glass flex flex-col justify-between rounded-[16px] p-6 md:col-span-2">
             <h3 className="text-sm text-mist">Education</h3>
             <div className="mt-4">
               <p className="font-display text-xl font-semibold">{profile.education.degree}</p>

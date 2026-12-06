@@ -59,9 +59,9 @@ const config = {
   PRESSURE: 0.8,
   PRESSURE_ITERATIONS: 16,
   CURL: 18,
-  SPLAT_RADIUS: 0.18,
+  SPLAT_RADIUS: 0.3,
   SPLAT_FORCE: 4200,
-  INTENSITY: 0.032,
+  INTENSITY: 0.06,
   MAX_DPR: 1.5,
   IDLE_MS: 4000,
 };
@@ -250,6 +250,12 @@ function emberColor(): RGB {
   return { r: c.r * config.INTENSITY, g: c.g * config.INTENSITY, b: c.b * config.INTENSITY };
 }
 
+/** Ion (#5CC8FF) at the same intensity. Fast strokes shift the dye from amber toward ion. */
+const ION: RGB = { r: 0.361, g: 0.784, b: 1 };
+function mixRGB(a: RGB, b: RGB, t: number, gain = 1): RGB {
+  return { r: (a.r + (b.r * config.INTENSITY - a.r) * t) * gain, g: (a.g + (b.g * config.INTENSITY - a.g) * t) * gain, b: (a.b + (b.b * config.INTENSITY - a.b) * t) * gain };
+}
+
 export class FluidTrail {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
@@ -265,6 +271,7 @@ export class FluidTrail {
   private lastMove = 0;
   private pointer = { x: 0, y: 0, px: 0, py: 0, dx: 0, dy: 0, moved: false, init: false, color: emberColor() };
   private colorTimer = 0;
+  private pending: { x: number; y: number; dx: number; dy: number; color: RGB }[] = [];
   private running = false;
   private disposed = false;
 
@@ -449,6 +456,22 @@ export class FluidTrail {
     this.start();
   }
 
+  /** A click releases a ring of splats: amber core, ion rim. */
+  burst(clientX: number, clientY: number) {
+    if (this.disposed) return;
+    const dpr = this.dpr();
+    const x = (clientX * dpr) / this.canvas.width;
+    const y = 1 - (clientY * dpr) / this.canvas.height;
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      const color = mixRGB(emberColor(), ION, i % 2 ? 0.85 : 0.2, 1.2);
+      this.pending.push({ x: x + Math.cos(a) * 0.008, y: y + Math.sin(a) * 0.012, dx: Math.cos(a) * 900, dy: Math.sin(a) * 900, color });
+    }
+    this.lastMove = performance.now();
+    this.start();
+  }
+
   start() {
     if (this.running || this.disposed || document.hidden) return;
     this.running = true;
@@ -473,7 +496,12 @@ export class FluidTrail {
     }
     if (this.pointer.moved) {
       this.pointer.moved = false;
-      this.splat(this.pointer.x, this.pointer.y, this.pointer.dx * config.SPLAT_FORCE, this.pointer.dy * config.SPLAT_FORCE, this.pointer.color);
+      const speed = Math.hypot(this.pointer.dx, this.pointer.dy);
+      const t = Math.min(1, Math.max(0, (speed - 0.004) / 0.03));
+      this.splat(this.pointer.x, this.pointer.y, this.pointer.dx * config.SPLAT_FORCE, this.pointer.dy * config.SPLAT_FORCE, mixRGB(this.pointer.color, ION, t));
+    }
+    if (this.pending.length) {
+      for (const b of this.pending.splice(0)) this.splat(b.x, b.y, b.dx, b.dy, b.color);
     }
     this.step(dt);
     this.render();

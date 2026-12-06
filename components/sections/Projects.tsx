@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { archive, projects, type Project } from "@/content/profile";
+import { useEffect, useRef, useState } from "react";
+import { archive, projects, type ArchiveProject, type Project } from "@/content/profile";
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ExternalIcon, GitHubIcon, PlayIcon } from "@/components/chrome/icons";
+import { ProjectDialog } from "./ProjectDialog";
 import { ProjectPreview } from "./ProjectPreview";
 
 /**
@@ -14,6 +16,8 @@ import { ProjectPreview } from "./ProjectPreview";
 export function Projects() {
   const root = useRef<HTMLElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState<{ project: Project; origin: HTMLElement; trigger: HTMLElement } | null>(null);
 
   const fx = useFxReady();
 
@@ -102,7 +106,7 @@ export function Projects() {
         >
           <ul data-track className="flex w-max gap-4 px-4 pb-2 md:gap-6 md:px-6 lg:px-[max(24px,calc((100vw-1320px)/2+24px))]">
             {projects.map((p, i) => (
-              <ProjectCard key={p.slug} project={p} index={i} />
+              <ProjectCard key={p.slug} project={p} index={i} onOpen={(origin, trigger) => setActive({ project: p, origin, trigger })} />
             ))}
           </ul>
         </div>
@@ -110,37 +114,103 @@ export function Projects() {
 
       <div className="page mt-20">
         <h3 className="font-display text-lg font-semibold">Archive</h3>
-        <p className="mt-1 text-mist">Earlier projects from university and practice.</p>
-        <ul className="mt-6 divide-y divide-line border-y border-line">
+        <p className="mt-1 text-mist">Earlier projects from university and practice. Open a row for the links.</p>
+        <ul className="ic-group mt-6 flex flex-col border-t border-line">
           {archive.map((a) => (
-            <li key={a.name} className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 md:grid-cols-[1.1fr_0.9fr_2fr_15rem] md:items-center">
-              <span className="font-semibold text-chalk">{a.name}</span>
-              <span className="font-display text-sm text-mist">{a.tech}</span>
-              <span className="text-mist">{a.oneLiner}</span>
-              <span className="flex gap-1">
-                <a href={a.code} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-chalk hover:bg-panel">
-                  <GitHubIcon width={16} height={16} /> Code<span className="sr-only">: {a.name}</span>
-                </a>
-                {a.demo && (
-                  <a href={a.demo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-chalk hover:bg-panel">
-                    <PlayIcon width={16} height={16} /> Demo video<span className="sr-only">: {a.name}</span>
-                  </a>
-                )}
-              </span>
-            </li>
+            <ArchiveRow key={a.name} item={a} />
           ))}
         </ul>
       </div>
+      {active && (
+        <ProjectDialog
+          project={active.project}
+          origin={active.origin}
+          reduced={reduced}
+          onClose={() => {
+            const t = active.trigger;
+            setActive(null);
+            t.focus({ preventScroll: true });
+          }}
+        />
+      )}
     </section>
   );
 }
 
-function ProjectCard({ project: p, index }: { project: Project; index: number }) {
+/** Archive row: a lighter InteractiveCard that expands inline (CSS grid-rows), then refreshes ScrollTrigger. */
+function ArchiveRow({ item: a }: { item: ArchiveProject }) {
+  const [open, setOpen] = useState(false);
+  const id = `archive-${a.name.replace(/\W+/g, "-").toLowerCase()}`;
+  return (
+    <li
+      data-open={open}
+      className="ic ic-lite archive-row border-b border-line"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        data-hug=".ic"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="relative z-[1] grid w-full grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 px-3 py-4 text-left md:grid-cols-[1.1fr_0.9fr_2fr_auto]"
+      >
+        <span className="font-semibold text-chalk">{a.name}</span>
+        <span aria-hidden className={`text-chalk transition-transform duration-300 md:order-last ${open ? "rotate-45" : ""}`}>
+          +
+        </span>
+        <span className="font-display text-sm text-mist">{a.tech}</span>
+        <span className="truncate text-mist max-md:col-span-2">{a.oneLiner}</span>
+      </button>
+      <div
+        id={id}
+        role="region"
+        aria-label={a.name}
+        inert={!open}
+        className="archive-detail relative z-[1]"
+        onTransitionEnd={(e) => {
+          if (e.propertyName === "grid-template-rows") ScrollTrigger.refresh();
+        }}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-3 px-3 pb-4 md:flex-row md:items-center md:justify-between">
+            <p className="max-w-[70ch] text-chalk">{a.oneLiner}.</p>
+            <span className="flex flex-none gap-2">
+              <a href={a.code} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                <GitHubIcon width={16} height={16} /> Code<span className="sr-only">: {a.name}</span>
+              </a>
+              {a.demo && (
+                <a href={a.demo} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+                  <PlayIcon width={16} height={16} /> Demo video<span className="sr-only">: {a.name}</span>
+                </a>
+              )}
+            </span>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function ProjectCard({
+  project: p,
+  index,
+  onOpen,
+}: {
+  project: Project;
+  index: number;
+  onOpen: (origin: HTMLElement, trigger: HTMLElement) => void;
+}) {
   const showCode = p.isPublic && p.code;
   return (
     <li
       data-card
-      className="relative flex w-[min(84vw,420px)] flex-none snap-start flex-col overflow-hidden rounded-[28px] border border-line bg-panel lg:w-[480px]"
+      className="glass ic flex w-[min(84vw,420px)] flex-none snap-start flex-col overflow-hidden rounded-[28px] lg:w-[480px]"
     >
       <div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-ink">
         <ProjectPreview project={p} sizes="(max-width: 1024px) 84vw, 480px" priority={false} />
@@ -151,7 +221,19 @@ function ProjectCard({ project: p, index }: { project: Project; index: number })
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-semibold tracking-tight">{p.name}</h3>
+            <h3 className="font-display text-lg font-semibold tracking-tight">
+              {/* Stretched button: the whole card opens the detail panel; the Live/Code links sit above it. */}
+              <button
+                type="button"
+                data-hug=".ic"
+                aria-haspopup="dialog"
+                onClick={(e) => onOpen(e.currentTarget.closest<HTMLElement>("[data-card]")!, e.currentTarget)}
+                className="text-left after:absolute after:inset-0 after:z-[1] after:rounded-[28px] after:content-['']"
+              >
+                {p.name}
+                <span className="sr-only">: open details</span>
+              </button>
+            </h3>
             <p className="text-sm text-mist">{p.kind}</p>
           </div>
           <span className="chip flex-none text-[12px] text-mist">{p.status}</span>
@@ -164,7 +246,7 @@ function ProjectCard({ project: p, index }: { project: Project; index: number })
             </li>
           ))}
         </ul>
-        <div className="mt-auto flex gap-2 pt-5">
+        <div className="relative z-[2] mt-auto flex gap-2 pt-5">
           {p.live && (
             <a href={p.live} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
               <ExternalIcon width={16} height={16} /> Live<span className="sr-only">: {p.name}</span>

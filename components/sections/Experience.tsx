@@ -1,11 +1,12 @@
 "use client";
 
-import { AnimatePresence, m } from "motion/react";
-import { useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { profile, type Experience as Job } from "@/content/profile";
-import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { Flip, gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
+import { getLenis } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { CloseIcon } from "@/components/chrome/icons";
 
 /** Branch (TwoWayTech) first: it runs alongside everything, so it sits at the top of its own lane. */
 const entries: Job[] = [
@@ -16,13 +17,58 @@ const entries: Job[] = [
 /**
  * The timeline drawn like `git log --graph`: jobs on the main line, newest first; TwoWayTech on a parallel
  * branch line. Lines draw as you scroll (DrawSVG, scrubbed); commit nodes pop in when reached.
+ * Each entry is one InteractiveCard: hover/focus lights it (and its node + graph segment); opening grows the whole
+ * card as one shape to the full column width (GSAP Flip), then the details fade in. One open at a time; Esc, the
+ * close button or the header collapses it. ScrollTrigger refreshes once each animation ends.
  */
 export function Experience() {
   const root = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const reduced = useReducedMotion();
+  const flipState = useRef<Flip.FlipState | null>(null);
+  const opened = useRef<string | null>(null);
 
   const fx = useFxReady();
+
+  const toggle = useCallback(
+    (id: string | null) => {
+      const cards = root.current?.querySelectorAll("[data-card]");
+      flipState.current = !reduced && cards?.length ? Flip.getState(cards) : null;
+      opened.current = id;
+      setOpen(id);
+    },
+    [reduced],
+  );
+
+  // After React commits the new open/closed layout: grow/shrink every card from its old box, then reveal details.
+  useLayoutEffect(() => {
+    const state = flipState.current;
+    flipState.current = null;
+    const id = opened.current;
+    const card = id ? root.current?.querySelector<HTMLElement>(`[data-card="${id}"]`) : null;
+    const finish = () => {
+      ScrollTrigger.refresh();
+      if (!card) return;
+      const b = card.getBoundingClientRect();
+      if (b.top < 90 || b.bottom > window.innerHeight) {
+        const lenis = getLenis();
+        if (lenis) lenis.scrollTo(card, { offset: -110, duration: 0.9 });
+        else window.scrollTo({ top: b.top + window.scrollY - 110, behavior: reduced ? "auto" : "smooth" });
+      }
+    };
+    if (!state) {
+      finish();
+      return;
+    }
+    const details = card?.querySelectorAll("[data-detail]");
+    if (details?.length) gsap.set(details, { opacity: 0, y: 10 });
+    const tl = gsap.timeline({ onComplete: finish });
+    tl.add(Flip.from(state, { targets: root.current!.querySelectorAll("[data-card]"), duration: 0.55, ease: "expo.inOut", scale: false, simple: true }));
+    if (details?.length) tl.to(details, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.05 }, ">-0.12");
+    return () => {
+      tl.kill();
+    };
+  }, [open, reduced]);
 
   useGSAP(
     () => {
@@ -47,12 +93,6 @@ export function Experience() {
             scrollTrigger: { trigger: list, start: "top 75%", end: "bottom 60%", scrub: 0.6, invalidateOnRefresh: true },
           },
         );
-        let pending = 0;
-        const ro = new ResizeObserver(() => {
-          cancelAnimationFrame(pending);
-          pending = requestAnimationFrame(() => ScrollTrigger.refresh());
-        });
-        ro.observe(list);
         gsap.utils.toArray<HTMLElement>("[data-node]").forEach((node) => {
           gsap.from(node, {
             scale: 0,
@@ -70,8 +110,6 @@ export function Experience() {
           scrollTrigger: { trigger: list, start: "top 80%", once: true },
         });
         return () => {
-          ro.disconnect();
-          cancelAnimationFrame(pending);
           ScrollTrigger.removeEventListener("refreshInit", fit);
         };
       });
@@ -96,30 +134,46 @@ export function Experience() {
             <path data-graph-line data-x="43" className="hidden md:block" d="M43 12 L43 8000" stroke="#8A94A6" strokeOpacity="0.3" strokeWidth="1.5" fill="none" />
           </svg>
 
-          <ol className="flex flex-col gap-3">
+          <ol className="ic-group flex flex-col gap-3">
             {entries.map((e) => {
               const isOpen = open === e.id;
               const branch = e.track === "branch";
               const panelId = `exp-${e.id}`;
+              const headId = `exp-head-${e.id}`;
               return (
-                <m.li key={e.id} layout={reduced ? false : "position"} data-entry className="relative pl-12 md:pl-20">
+                <li
+                  key={e.id}
+                  data-entry
+                  className="exp-entry relative pl-12 md:pl-20"
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Escape" && isOpen) {
+                      ev.stopPropagation();
+                      toggle(null);
+                      document.getElementById(headId)?.focus();
+                    }
+                  }}
+                >
+                  <span aria-hidden className={`exp-seg left-[14.25px] ${branch ? "md:left-[42.25px]" : ""}`} />
                   <span
                     data-node
                     aria-hidden
-                    className={`absolute top-7 size-3 rounded-full border-2 border-ink ${
+                    className={`exp-node absolute top-7 size-3 rounded-full border-2 border-ink ${
                       branch ? "left-[9px] bg-mist md:left-[37px]" : "left-[9px] bg-chalk"
                     }`}
                   />
-                  <m.div
-                    layout={reduced ? false : true}
-                    className={`rounded-[16px] border transition-colors ${isOpen ? "border-mist/50 bg-panel" : "border-transparent hover:border-line hover:bg-panel/50"}`}
+                  <div
+                    data-card={e.id}
+                    data-open={isOpen}
+                    className={`glass ic rounded-[20px] ${isOpen ? "w-full" : "w-full lg:w-[min(100%,860px)]"}`}
                   >
                     <button
+                      id={headId}
                       type="button"
+                      data-hug=".ic"
                       aria-expanded={isOpen}
                       aria-controls={panelId}
-                      onClick={() => setOpen(isOpen ? null : e.id)}
-                      className="grid w-full grid-cols-1 gap-x-6 gap-y-1 rounded-[16px] p-4 text-left md:grid-cols-[1fr_auto] md:p-5"
+                      onClick={() => toggle(isOpen ? null : e.id)}
+                      className="relative z-[1] grid w-full grid-cols-1 gap-x-6 gap-y-1 rounded-[20px] p-4 text-left md:grid-cols-[1fr_auto] md:p-6"
                     >
                       <span>
                         <span className="block font-display text-[clamp(18px,2vw,22px)] font-semibold tracking-tight text-chalk">
@@ -142,43 +196,50 @@ export function Experience() {
                         </span>
                       </span>
                     </button>
-                    <AnimatePresence initial={false}>
+                    <div id={panelId} role="region" aria-labelledby={headId} hidden={!isOpen} className="relative z-[1]">
                       {isOpen && (
-                        <m.div
-                          id={panelId}
-                          key="details"
-                          initial={reduced ? false : { opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={reduced ? undefined : { opacity: 0, height: 0 }}
-                          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                          className="overflow-hidden"
-                        >
-                          <div className="px-4 pb-5 md:px-5">
-                            <ul className="prose-measure flex list-disc flex-col gap-2 pl-5 text-chalk marker:text-mist">
-                              {e.points.map((p) => (
-                                <li key={p}>{p}</li>
+                        <div className="px-4 pb-5 md:px-6 md:pb-6">
+                          <ul className="prose-measure flex list-disc flex-col gap-2 pl-5 text-chalk marker:text-mist">
+                            {e.points.map((p) => (
+                              <li key={p} data-detail>
+                                {p}
+                              </li>
+                            ))}
+                          </ul>
+                          {e.stack.length > 0 && (
+                            <ul data-detail data-stack className="mt-5 flex flex-wrap gap-2" aria-label="Stack">
+                              {e.stack.map((s) => (
+                                <li key={s} className="chip text-mist">
+                                  {s}
+                                </li>
                               ))}
                             </ul>
-                            {e.stack.length > 0 && (
-                              <ul className="mt-4 flex flex-wrap gap-2" aria-label="Stack">
-                                {e.stack.map((s) => (
-                                  <li key={s} className="chip text-mist">
-                                    {s}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                            {e.link && (
-                              <a href={e.link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 items-center text-sm underline decoration-line underline-offset-4 hover:decoration-run">
+                          )}
+                          <div data-detail className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                            {e.link ? (
+                              <a href={e.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm underline decoration-line underline-offset-4 hover:decoration-run">
                                 Visit {e.company}
                               </a>
+                            ) : (
+                              <span />
                             )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                toggle(null);
+                                document.getElementById(headId)?.focus();
+                              }}
+                              className="btn btn-ghost min-h-11 gap-2 px-4"
+                              aria-label={`Close ${e.company}`}
+                            >
+                              <CloseIcon width={16} height={16} /> Close
+                            </button>
                           </div>
-                        </m.div>
+                        </div>
                       )}
-                    </AnimatePresence>
-                  </m.div>
-                </m.li>
+                    </div>
+                  </div>
+                </li>
               );
             })}
           </ol>

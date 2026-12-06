@@ -10,8 +10,9 @@ const LERP = 0.18;
 
 /**
  * Desktop-only cursor (mounted only for `(pointer: fine)` without reduced motion):
- * an 8px chalk dot at the pointer, a 28px ring that follows with a 0.18 lerp and morphs into
- * a Playwright-style element highlight with the element's real locator, plus the fluid trail.
+ * an 8px glowing chalk dot at the pointer, a 28px scanner reticle (rotating ion segment + four ticks) that follows
+ * with a 0.18 lerp, tightens on press, and morphs into a Playwright-style element highlight with the element's real
+ * locator (glow + one scan line when it locks on), plus the fluid trail (click = burst).
  */
 export default function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
@@ -61,6 +62,10 @@ export default function Cursor() {
           t.textContent = locatorFor(target);
           t.style.opacity = "1";
           r.dataset.state = "locate";
+          // Restart the one-shot scan line each time the box locks onto a new element.
+          r.classList.remove("scan");
+          void r.offsetWidth;
+          r.classList.add("scan");
         } else {
           t.style.opacity = "0";
           r.dataset.state = "";
@@ -75,7 +80,9 @@ export default function Cursor() {
       d.style.transform = `translate3d(${pos.x - 4}px, ${pos.y - 4}px, 0)`;
       let tx: number, ty: number, tw: number, th: number;
       if (target && target.isConnected) {
-        const b = target.getBoundingClientRect();
+        // Whole-card buttons (data-hug="<selector>") outline their card, not just themselves.
+        const hug = target.getAttribute("data-hug");
+        const b = ((hug && target.closest(hug)) || target).getBoundingClientRect();
         tx = b.left - PAD;
         ty = b.top - PAD;
         tw = b.width + PAD * 2;
@@ -104,6 +111,12 @@ export default function Cursor() {
       if (!settled || target) raf = requestAnimationFrame(tick);
     };
 
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      r.dataset.press = "true";
+      fluid?.burst(e.clientX, e.clientY);
+    };
+    const onUp = () => delete r.dataset.press;
     const onLeave = () => setVisible(false);
     const onScroll = () => {
       if (!raf && visible) raf = requestAnimationFrame(tick);
@@ -113,6 +126,8 @@ export default function Cursor() {
     };
 
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -123,6 +138,8 @@ export default function Cursor() {
       cancelAnimationFrame(raf);
       fluid?.dispose();
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
       window.removeEventListener("scroll", onScroll);
@@ -132,16 +149,23 @@ export default function Cursor() {
 
   return (
     <>
-      {/* Negative z-index: above the html background, below all page content (no stacking context needed on main). */}
-      <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
+      {/* Negative z-index: above the site background, below all page content. Screen blending makes the dye glow. */}
+      <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 -z-10 h-full w-full mix-blend-screen" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] overflow-hidden [contain:strict]">
         <div
           ref={ring}
           data-state=""
-          className="cursor-ring absolute top-0 left-0 rounded-full border border-chalk/50 opacity-0 transition-[border-radius,background-color,border-color,opacity] duration-200"
+          className="cursor-ring absolute top-0 left-0 opacity-0"
           style={{ width: RING, height: RING }}
-        />
-        <div ref={dot} className="absolute top-0 left-0 size-2 rounded-full bg-chalk opacity-0 transition-opacity duration-150" />
+        >
+          <svg className="reticle" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="12" className="reticle-base" />
+            <circle cx="16" cy="16" r="12" className="reticle-seg" />
+            <path d="M16 0.5v4M16 27.5v4M0.5 16h4M27.5 16h4" className="reticle-ticks" />
+          </svg>
+          <span className="cursor-scan" />
+        </div>
+        <div ref={dot} className="cursor-dot absolute top-0 left-0 size-2 rounded-full bg-chalk opacity-0 transition-opacity duration-150" />
         <div
           ref={tip}
           className="absolute top-0 left-0 max-w-[90vw] truncate rounded-md border border-line bg-panel px-2 py-1 font-display text-[11px] leading-none whitespace-nowrap text-chalk opacity-0 transition-opacity duration-150"

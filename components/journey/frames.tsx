@@ -46,7 +46,7 @@ export function BrowserFrame({
     <div className={`device relative [transform-style:preserve-3d] ${className}`}>
       <Glow tone={glow} />
       <Plate radius={28} />
-      <div role="img" aria-label={label} className="relative flex h-full flex-col overflow-hidden rounded-[28px] border border-line bg-panel">
+      <div role="img" aria-label={label} className="glass no-blur flex h-full flex-col overflow-hidden rounded-[28px] bg-panel">
         <div aria-hidden className="flex items-center gap-3 border-b border-line px-4 py-3">
           <span className="flex gap-1.5">
             <span className="size-2.5 rounded-full bg-[#3a4352]" />
@@ -68,7 +68,7 @@ export function PhoneFrame({ children, label, className = "" }: { children: Reac
     <div className={`device relative aspect-[9/19.5] [transform-style:preserve-3d] ${className}`}>
       <Glow tone="cool" />
       <Plate radius={44} />
-      <div role="img" aria-label={label} className="relative h-full overflow-hidden rounded-[44px] border border-line bg-panel p-[3.5%]">
+      <div role="img" aria-label={label} className="glass no-blur h-full overflow-hidden rounded-[44px] bg-panel p-[3.5%]">
         <div aria-hidden className="relative h-full overflow-hidden rounded-[36px] bg-ink">
           <div className="absolute top-2 left-1/2 z-20 h-5 w-[34%] -translate-x-1/2 rounded-full bg-[#020305]" />
           {children}
@@ -83,7 +83,7 @@ export function MonitorFrame({ children, label, className = "" }: { children: Re
     <div className={`device relative [transform-style:preserve-3d] ${className}`}>
       <Glow tone="amber" />
       <Plate radius={28} />
-      <div role="img" aria-label={label} className="relative overflow-hidden rounded-[28px] border border-line bg-panel p-3">
+      <div role="img" aria-label={label} className="glass no-blur overflow-hidden rounded-[28px] bg-panel p-3">
         <div aria-hidden className="relative overflow-hidden rounded-[18px] border border-line bg-ink">
           {children}
         </div>
