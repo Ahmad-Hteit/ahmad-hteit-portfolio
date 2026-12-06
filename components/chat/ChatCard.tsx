@@ -43,6 +43,9 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // After an AI failure the card keeps answering from the scripted engine, and says so in its header.
+  const [aiDown, setAiDown] = useState(false);
+  const aiLive = aiEnabled && !aiDown;
   const isMobile = useMediaQuery("(max-width: 767px)");
   const reduced = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -147,7 +150,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       try {
         pinned = sessionStorage.getItem("ah-chat") === "scripted";
       } catch {}
-      if (aiEnabled && !pinned) {
+      if (aiLive && !pinned) {
         setBusy(true);
         const id = nextId();
         try {
@@ -172,13 +175,14 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
           // Any error or timeout: fall back to the scripted engine silently.
           setMessages((prev) => prev.filter((msg) => msg.id !== id));
           setBusy(false);
+          setAiDown(true);
         }
       }
 
       const intent = matchIntent(text);
       setMessages((prev) => [...prev, { id: nextId(), role: "assistant", text: intent.reply, block: intent.block, done: true }]);
     },
-    [aiEnabled, busy, messages],
+    [aiLive, busy, messages],
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -226,9 +230,9 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <p className="truncate font-display text-[13px] font-semibold whitespace-nowrap text-chalk">{assistantName}</p>
-          <p data-chat-mode={aiEnabled ? "ai" : "scripted"} className="flex flex-none items-center gap-2 font-display text-[11px] whitespace-nowrap text-mist sm:text-[12px]">
-          <span className={`chat-status-dot ${aiEnabled ? "is-ai" : ""}`} aria-hidden />
-          {aiEnabled ? chatMode.ai : chatMode.scripted}
+          <p data-chat-mode={aiLive ? "ai" : "scripted"} className="flex flex-none items-center gap-2 font-display text-[11px] whitespace-nowrap text-mist sm:text-[12px]">
+          <span className={`chat-status-dot ${aiLive ? "is-ai" : ""}`} aria-hidden />
+          {aiLive ? chatMode.ai : chatMode.scripted}
         </p>
         </div>
         {expanded && (
