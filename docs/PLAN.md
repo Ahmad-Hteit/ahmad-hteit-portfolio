@@ -47,3 +47,21 @@ Source: `_input/PORTFOLIO_BRIEF.md`, Part C, section C11.
 - [x] Lighthouse mobile + desktop
 - [x] Playwright against production
 - [x] docs/REPORT.md
+
+# Update 2 (docs/UPDATE-2.md)
+
+## Checkpoint A: quick fixes
+- [ ] 1. CV: redact phone, publish to `public/cv/`, restore every entry point + resume intent, production.spec checks PDF
+- [ ] 2. AI key on Vercel (piped, never shown), redeploy, verify AI answer + 500-char limit + rate limit + fallback
+- [ ] Push, deploy, verify both
+
+## Design upgrade
+- [ ] Shoot `review/before/`
+- [ ] 3. Plan → critique (frontend-design); ion token, shared glass recipe, HUD (≥1280px), SplitText heading reveals, button glow/sweep/magnetic
+- [ ] 4. Site-wide fixed WebGL background: dots + ripple/shockwave, signal pulses, wireframes, aurora, grain, scroll camera, Journey dim, budgets
+- [ ] 5. Cursor: brighter additive fluid with speed-colour + click burst, glowing dot, scanner reticle, spotlight, locator glow + scan line
+- [ ] 6. Chat card: 6/6 split, ≥520×440, 56px input, conic ring, power-on, typewriter placeholder, header mode status, idle nudge, mobile placement
+- [ ] 7. Photo feature: 2× export, gradient frame, grade, scan reveal, tilt + glare, HUD readout
+- [ ] 8. InteractiveCard: experience whole-card hover + Flip expand to full width, one open, Esc, ScrollTrigger.refresh
+- [ ] 9. Project cards → Flip to dialog panel (portal, focus trap, Lenis stop); archive rows hover + inline expand
+- [ ] 10. Reduced motion / touch fallbacks; new tests; `review/after/` + critique + fixes; production suite; Lighthouse; REPORT "Update 2"

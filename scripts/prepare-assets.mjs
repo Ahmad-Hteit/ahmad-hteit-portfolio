@@ -1,22 +1,22 @@
 // One-off: converts the private inputs in _input/ into web assets under public/.
 // Usage: node scripts/prepare-assets.mjs
-import { copyFile, mkdir, access } from "node:fs/promises";
+import { mkdir, access, readdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import sharp from "sharp";
 
 const exists = (p) => access(p).then(() => true, () => false);
 
 await mkdir("public/images", { recursive: true });
 await mkdir("public/projects", { recursive: true });
-if (process.argv.includes("--cv")) await mkdir("public/cv", { recursive: true });
-
-// The CV is published only on request (--cv), after you've checked it has no phone number in it.
+// The CV is published only on request (--cv). Any single PDF in _input/ is accepted (Windows hides extensions,
+// so cv.pdf.pdf or CV.PDF both work). Phone numbers are removed by scripts/redact-cv.mjs on the way.
 if (process.argv.includes("--cv")) {
-  if (await exists("_input/cv.pdf")) {
-    await copyFile("_input/cv.pdf", "public/cv/Ahmad-Hteit-CV.pdf");
-    console.log("cv → public/cv/Ahmad-Hteit-CV.pdf (set profile.cv to this path)");
-  } else console.warn("No _input/cv.pdf: keep profile.cv null");
+  const pdfs = (await readdir("_input")).filter((f) => /\.pdf$/i.test(f));
+  if (pdfs.length === 1) {
+    execFileSync(process.execPath, ["scripts/redact-cv.mjs", `_input/${pdfs[0]}`], { stdio: "inherit" });
+  } else console.warn(`Expected one PDF in _input/, found ${pdfs.length}: keep profile.cv null`);
 } else {
-  console.log("Skipping the CV. Re-run with --cv once _input/cv.pdf has no phone number.");
+  console.log("Skipping the CV. Re-run with --cv to publish _input/*.pdf (phone numbers are redacted).");
 }
 
 const jobs = [

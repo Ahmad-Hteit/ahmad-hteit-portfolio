@@ -38,6 +38,17 @@ export const chatPlaceholder = "Ask anything, e.g. does he use Appium?";
 export const chatMaxLength = 500;
 
 export const intents: Intent[] = [
+  // Only active while a CV is published; otherwise "cv"/"resume" fall through to contact below.
+  ...(profile.cv
+    ? [
+        {
+          id: "resume",
+          patterns: ["cv", "resume", "résumé", "curriculum", "download cv"],
+          reply: `Here's his CV as a PDF. For anything else, email is fastest: ${profile.email}.`,
+          block: { type: "resume" },
+        } satisfies Intent,
+      ]
+    : []),
   {
     id: "contact",
     patterns: ["contact", "hire", "hiring", "email", "mail", "reach", "call", "linkedin", "cv", "resume", "available", "availability"],

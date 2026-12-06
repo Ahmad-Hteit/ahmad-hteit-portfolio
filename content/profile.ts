@@ -40,11 +40,10 @@ export const profile = {
     twowaytech: "https://twowaytech-website.vercel.app",
     source: "https://github.com/Ahmad-Hteit/ahmad-hteit-portfolio",
   },
-  /** Set to null if there is no CV; every CV button hides. */
-  // TODO(Ahmad): _input/cv.pdf contains a phone number and has no ET3 Labs role yet, so it is NOT published.
-  // Add a phone-free CV with ET3 Labs as _input/cv.pdf, run `node scripts/prepare-assets.mjs --cv`,
-  // then set this back to "/cv/Ahmad-Hteit-CV.pdf". Every CV button hides while this is null.
-  cv: null as string | null,
+  /** Set to null if there is no CV; every CV button hides. Published by `node scripts/prepare-assets.mjs --cv`,
+   *  which removes the phone number from the PDF. */
+  // TODO(Ahmad): the current CV has no ET3 Labs role yet. Drop an updated PDF in _input/ and re-run the script.
+  cv: "/cv/Ahmad-Hteit-CV.pdf" as string | null,
   photo: "/images/ahmad.webp" as string | null,
   avatar: "/images/avatar.webp" as string | null,
   building: { name: "TwoWayTech OS", href: "https://twowaytech-website.vercel.app" },

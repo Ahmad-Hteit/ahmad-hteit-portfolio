@@ -61,6 +61,15 @@ const tools = {
     inputSchema: z.object({}),
     execute: async () => ({ type: "contact" as const }),
   }),
+  ...(profile.cv
+    ? {
+        showResume: tool({
+          description: "Show a download card for Ahmad's CV (PDF).",
+          inputSchema: z.object({}),
+          execute: async () => ({ type: "resume" as const }),
+        }),
+      }
+    : {}),
   showCertifications: tool({
     description: "Show Ahmad's certifications and education.",
     inputSchema: z.object({}),

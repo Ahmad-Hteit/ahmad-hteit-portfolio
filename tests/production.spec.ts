@@ -8,12 +8,10 @@ test("ships to production @boot", async ({ request }) => {
   expect(html).toContain("<title>Ahmad Hteit: QA automation engineer and software developer</title>");
   expect(html).toContain('"@type":"Person"');
 
-  // The CV ships only once a phone-free version exists (profile.cv is null until then).
-  if (profile.cv) {
-    const cv = await request.get(profile.cv);
-    expect(cv.status()).toBe(200);
-    expect(cv.headers()["content-type"]).toContain("application/pdf");
-  }
+  const cv = await request.get("/cv/Ahmad-Hteit-CV.pdf");
+  expect(cv.status()).toBe(200);
+  expect(cv.headers()["content-type"]).toContain("application/pdf");
+  expect(profile.cv).toBe("/cv/Ahmad-Hteit-CV.pdf");
 
   for (const path of ["/sitemap.xml", "/robots.txt", "/opengraph-image", "/icon.svg"]) {
     const res = await request.get(path);
