@@ -20,3 +20,27 @@
 
 **Next**
 - Scaffold, deps, content, first deploy.
+
+### Phase 0 complete · ✅ Checkpoint 0
+- Production: **https://ahmad-hteit.vercel.app** (200). Repo: https://github.com/Ahmad-Hteit/ahmad-hteit-portfolio
+- `vercel link --yes --project ahmad-hteit` created the project and connected the GitHub repo in the same step,
+  so pushes to `main` deploy. (Team: ahmad-hts-projects.)
+- Scaffold: `create-next-app@16.5.0` (Turbopack, `@tailwindcss/turbopack`, `cacheComponents: true` by default in 16.5).
+  Its own `npm install` hung on the slow registry, so it was killed and deps installed manually; the first
+  manual install died with ECONNRESET after 25 min, a retry with `--prefer-offline --maxsockets=6` worked in 1 min.
+- Assets: photo → `public/images/ahmad.webp`, avatar → `public/images/avatar.webp`, three product screens →
+  `public/projects/*.webp` via `scripts/prepare-assets.mjs` (sharp).
+
+**Decisions / fallbacks**
+- **CV not published.** `_input/cv.pdf` has a phone number (+961 …) in its header, which C1 forbids on the site, and
+  it doesn't have the ET3 Labs role yet. `profile.cv = null` (all CV buttons hide, the chat stops offering it) with a
+  `TODO(Ahmad)`. `prepare-assets.mjs` only copies the CV with `--cv`.
+- Lenis runs from the core `Lenis` class in a sibling component (`components/providers/SmoothScroll.tsx`) instead of
+  wrapping the page in `<ReactLenis>`: toggling reduced motion after hydration would otherwise remount the whole page.
+  Same GSAP ticker sync (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add`, `lagSmoothing(0)`, `autoRaf: false`).
+- Motion uses `LazyMotion` + `m.*` with `domMax` loaded async, to keep the initial bundle small.
+- Boot overlay is server-rendered and shown by CSS when an inline head script sets `html[data-boot]` (first visit
+  per session, motion allowed). Lines reveal with CSS delays, so it never waits on hydration; JS does the handoff.
+- Git commits use the machine's configured identity (TwoWayTech).
+
+**Next:** Phase 1 screenshots + critique, then Phase 3 sections.
