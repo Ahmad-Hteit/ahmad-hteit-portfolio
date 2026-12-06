@@ -5,12 +5,13 @@
  * Usage: npm run shoot            (against http://localhost:3000; start the app first)
  *        BASE_URL=https://… npm run shoot
  *        npm run shoot -- --boot  (also capture the boot overlay)
+ *        SHOOT_OUT=review/before npm run shoot  (custom output folder)
  */
 import { chromium, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT = "review";
+const OUT = process.env.SHOOT_OUT ?? "review";
 const sizes = [
   { name: "mobile", width: 390, height: 844, mobile: true },
   { name: "desktop", width: 1440, height: 900, mobile: false },

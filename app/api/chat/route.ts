@@ -1,4 +1,4 @@
-import { anthropic } from "@ai-sdk/anthropic";
+import { anthropic, type AnthropicLanguageModelOptions } from "@ai-sdk/anthropic";
 import { createUIMessageStreamResponse, isStepCount, streamText, toUIMessageStream, tool, type ModelMessage } from "ai";
 import { z } from "zod";
 import { chatMaxLength } from "@/content/chat";
@@ -97,13 +97,22 @@ export async function POST(req: Request) {
   }));
   if (messages[messages.length - 1]?.role !== "user") return new Response("Bad request", { status: 400 });
 
+  // Thinking tokens count toward maxOutputTokens. Haiku can run with thinking off (short factual replies);
+  // models that always think get low effort and room for it.
+  const modelId = process.env.CHAT_MODEL || "claude-haiku-5-5";
+  const canSkipThinking = /haiku|sonnet-4|opus-4/.test(modelId);
   const result = streamText({
-    model: anthropic(process.env.CHAT_MODEL || "claude-haiku-5-5"),
+    model: anthropic(modelId),
+    providerOptions: {
+      anthropic: (canSkipThinking
+        ? { thinking: { type: "disabled" }, effort: "low" }
+        : { effort: "low" }) satisfies AnthropicLanguageModelOptions,
+    },
     instructions: `${SYSTEM}\n\nPROFILE:\n${PROFILE}`,
     messages,
     tools,
     stopWhen: isStepCount(3),
-    maxOutputTokens: 350,
+    maxOutputTokens: canSkipThinking ? 350 : 1200,
     abortSignal: AbortSignal.timeout(20_000),
   });
 
