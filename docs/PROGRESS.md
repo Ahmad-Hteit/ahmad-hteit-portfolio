@@ -242,3 +242,18 @@ HUD, heading reveals, magnetic buttons. Details are in the commit and the report
 - **Not changed:**
   - **Skill chips losing borders:** those chips weren't touched, so this is a misread.
   - **"Static ion dot":** that was the cursor at the screenshot's pointer position.
+
+## 2026-12-07 · Release
+
+- **Production verified:**
+  - CV and AI mode work, and the fallback works (tested locally with an invalid key).
+  - The suite gives 61/63 on the first run; the 2 boot-timing tests pass on rerun. CI is green.
+  - The `@ai` smoke test passed.
+- **Firewall:** Vercel's automatic DDoS mitigation challenged my IP for about 20 minutes after bursts of Lighthouse
+  and Playwright traffic. Attack mode stayed off, nothing was changed, and it cleared on its own.
+- **Lighthouse on production:**
+  - Mobile median 82 (80/80/82/82/90), below the 85 budget. Desktop 94–95. Everything else is 100, and CLS is 0.
+  - Root cause and next steps are in REPORT "Update 2".
+- **Journey scroll:** mobile has 0 long tasks. Desktop has one 130 ms task when the pin engages (headless, software
+  GL).
+- **Final re-shoot** saved to `review/after/`.
