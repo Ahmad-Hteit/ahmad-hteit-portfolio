@@ -44,3 +44,44 @@
 - Git commits use the machine's configured identity (TwoWayTech).
 
 **Next:** Phase 1 screenshots + critique, then Phase 3 sections.
+
+## Phases 1–3 · hero, chrome, chat, boot, cursor, Journey, all sections
+
+**Done**
+- Chrome: pill nav (Motion `layoutId` active pill, hides on scroll down), mobile menu on a modal `<dialog>`
+  (native focus trap + Esc), 2px progress bar, section rail ≥ 1280px with spec names and green ticks, skip link.
+- Hero: split 7/5, status line, Martian Mono name with `wdth` 75 → 112.5 then ScrambleText on "Hteit", DrawSVG
+  underline + Caveat note, lede with highlighted tools, meta row with live Beirut `<time>`, chat card, building card,
+  CSS dot grid.
+- Chat (scripted): 15 intents from C8.3 with token/synonym scoring, plural folding, Levenshtein ≤ 1 for 5+ letter
+  words, ties by intent order; rich blocks; word-by-word reveal (instant under reduced motion); `aria-live` thread;
+  Enter / Esc / "/" shortcuts; desktop grows to 70vh, mobile opens a full-screen sheet.
+- Boot sequence (C7.1), locator cursor with Playwright locators + fluid trail (MIT port, `lib/fluid.ts`).
+- Journey (C7.4): **the 3D stage shipped, no crossfade fallback needed.** Pinned CSS-3D stage (`perspective: 1600px`),
+  one master timeline scrubbed at 0.8 with `labelsDirectional` snap, five real-HTML device screens each with its own
+  time-based timeline (restart on enter, pause on leave), planted red failure on web.spec, HUD + station dots.
+  Static stacked variant for reduced motion / coarse pointer with ≤ 4 cores (and the server render).
+- About bento, Experience commit graph (DrawSVG scrubbed lanes, popping nodes, Motion layout expand with
+  `aria-expanded`), Projects pinned horizontal rail ≥ 1024px / native snap below + archive, Skills matrix with
+  "where I used it" panel, marquee, Contact with the green finish + copy-email toast, Footer.
+- Project previews: `_input` screens for TwoWayTech OS, FlooringStack, Baladiya360; Playwright screenshot of
+  https://deepseek-taupe-one.vercel.app (Ahmad's own page) for the DeepSeek chatbot; stylized previews for the three
+  code-private projects. baladeya360.com still doesn't respond → no live link (TODO).
+
+**Screenshot critique (review/, 390 + 1440) against C5**
+1. Hero: the name carries the page, and amber stays rare (status dot, one CTA, note, progress bar). The right column
+   leaves a void under the building card at 1440; acceptable, and the R3F field will fill it. Mobile name bumped
+   to 17vw (it was timid at 56px).
+2. Chat header read as one long heading. Split into "Hey, I'm Ahmad 👋" + a mist subline; the "Ahmad's assistant"
+   label moved onto each reply.
+3. Journey desktop: strong. The devices and captions line up on the 5/7 grid. Bug found: the transformed devices made the
+   `overflow: hidden` stage scrollable sideways, so focusing a dot shifted everything left → `overflow: clip`.
+4. Journey mobile: the steps panel didn't collapse (a Tailwind `flex` utility beat the component-layer rule), the HUD
+   collided with the dots, and the terminal overflowed. Fixed: display moved into CSS, dots moved to a vertical rail at the top right,
+   terminal 4:5 on small screens.
+5. Section rail: invisible label spans intercepted clicks on the Journey dots at ≥ 1280px (found by the shoot
+   script). Labels are now absolutely positioned; links are tick-sized.
+
+**Content corrections made while building**
+- Removed project stack chips the brief doesn't state (e.g. "Next.js" for TwoWayTech OS, "JavaScript" for k6).
+- Contact copy limited to "Email is the fastest way to reach me."

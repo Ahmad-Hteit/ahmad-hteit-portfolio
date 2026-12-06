@@ -15,9 +15,10 @@ export function MobileMenu({ active }: { active: string }) {
   const open = () => ref.current?.showModal();
   const close = () => ref.current?.close();
 
-  const go = (id: string) => (e: React.MouseEvent) => {
+  const onNav = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    close();
+    const id = e.currentTarget.hash.slice(1);
+    ref.current?.close();
     // Wait a frame so the dialog's inertness is gone before moving focus.
     requestAnimationFrame(() => scrollToId(id, { focus: true }));
   };
@@ -54,7 +55,7 @@ export function MobileMenu({ active }: { active: string }) {
               <li key={l.id} style={{ "--i": i } as React.CSSProperties} className="menu-item">
                 <a
                   href={`#${l.id}`}
-                  onClick={go(l.id)}
+                  onClick={onNav}
                   aria-current={active === l.id ? "true" : undefined}
                   className="flex min-h-14 items-center font-display text-[clamp(32px,9vw,48px)] font-semibold tracking-tight aria-[current=true]:text-run"
                 >
@@ -65,7 +66,7 @@ export function MobileMenu({ active }: { active: string }) {
             <li className="menu-item" style={{ "--i": navLinks.length } as React.CSSProperties}>
               <a
                 href="#skills"
-                onClick={go("skills")}
+                onClick={onNav}
                 className="flex min-h-14 items-center font-display text-[clamp(32px,9vw,48px)] font-semibold tracking-tight"
               >
                 Skills
@@ -73,7 +74,7 @@ export function MobileMenu({ active }: { active: string }) {
             </li>
           </ul>
           <div className="mt-auto flex flex-wrap gap-3">
-            <a href="#contact" onClick={go("contact")} className="btn btn-run">
+            <a href="#contact" onClick={onNav} className="btn btn-run">
               Let&apos;s talk
             </a>
             {profile.cv && (

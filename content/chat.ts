@@ -32,7 +32,8 @@ export const chips = [
 ] as const;
 
 export const assistantName = "Ahmad's assistant";
-export const chatGreeting = "Hey, I'm Ahmad 👋 Ask my assistant about my work.";
+export const chatGreeting = "Hey, I'm Ahmad 👋";
+export const chatIntro = "Ask my assistant about my work.";
 export const chatPlaceholder = "Ask anything, e.g. does he use Appium?";
 export const chatMaxLength = 500;
 

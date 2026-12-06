@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   assistantName,
   chatGreeting,
+  chatIntro,
   chatMaxLength,
   chatPlaceholder,
   chips,
@@ -170,7 +171,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
           <h2 id={titleId} className="text-lg leading-snug font-semibold text-chalk">
             {chatGreeting}
           </h2>
-          <p className="text-sm text-mist">{assistantName}{aiEnabled ? " · AI answers" : ""}</p>
+          <p className="text-[15px] leading-snug text-mist">{chatIntro}</p>
         </div>
         {expanded && (
           <button type="button" onClick={collapse} className="btn btn-ghost -mt-1 -mr-1 size-11 p-0" aria-label="Collapse chat">
@@ -264,22 +265,24 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
 function AssistantMessage({ msg, reduced, onChip }: { msg: ChatMessage; reduced: boolean; onChip: (p: string) => void }) {
   const words = msg.text.split(/(\s+)/);
   const streaming = msg.done === false;
-  const [shown, setShown] = useState(reduced || streaming ? words.length : 0);
+  const instant = reduced || streaming;
+  const [revealed, setRevealed] = useState(instant ? words.length : 0);
+  // Streaming and reduced-motion replies show every word at once; otherwise words reveal two at a time.
+  const shown = instant ? words.length : revealed;
   const complete = shown >= words.length;
 
   useEffect(() => {
-    if (reduced || streaming) {
-      setShown(words.length);
-      return;
-    }
-    if (shown >= words.length) return;
-    const t = setTimeout(() => setShown((n) => Math.min(words.length, n + 2)), 32);
+    if (instant || revealed >= words.length) return;
+    const t = setTimeout(() => setRevealed((n) => Math.min(words.length, n + 2)), 32);
     return () => clearTimeout(t);
-  }, [shown, words.length, reduced, streaming]);
+  }, [revealed, words.length, instant]);
 
   return (
     <>
-      <p className="max-w-[95%] text-[15px] leading-relaxed text-chalk">
+      <p className="font-display text-[11px] text-mist" aria-hidden>
+        {assistantName}
+      </p>
+      <p className="-mt-1 max-w-[95%] text-[15px] leading-relaxed text-chalk">
         <span className="sr-only">{assistantName}: {msg.text}</span>
         <span aria-hidden>
           {words.map((w, i) => (

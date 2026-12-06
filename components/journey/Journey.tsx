@@ -41,7 +41,7 @@ export function Journey() {
               <p className="prose-measure mt-3 text-base text-mist md:text-lg">{s.caption}</p>
               <ol className="steps mt-5 flex flex-col gap-2 rounded-[16px] border border-line bg-panel/70 p-3 font-display text-[11.5px] leading-relaxed md:text-[12px]">
                 {s.steps.map((step, j) => (
-                  <li key={step} data-state="pass" className="flex gap-2">
+                  <li key={step} data-state="pass" className="gap-2">
                     <StepGlyphs />
                     <span className="min-w-0 flex-1 break-words text-chalk">
                       <code>{step}</code>

@@ -23,9 +23,9 @@ export function SectionRail() {
                   scrollToId(s.id === "hero" ? "top" : s.id, { focus: s.id !== "hero" });
                 }}
                 aria-current={isActive ? "location" : undefined}
-                className="group flex h-7 items-center justify-end gap-2"
+                className="group relative flex h-7 w-8 items-center justify-end"
               >
-                <span className="pointer-events-none translate-x-1 font-display text-[12px] text-mist opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
+                <span className="pointer-events-none absolute right-full mr-2 translate-x-1 font-display whitespace-nowrap text-[12px] text-mist opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
                   {s.spec}
                   <span className="sr-only">{isPassed ? ", passed" : isActive ? ", running" : ""}</span>
                 </span>

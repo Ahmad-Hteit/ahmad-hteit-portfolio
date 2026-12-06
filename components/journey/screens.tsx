@@ -201,7 +201,7 @@ export function DataScreen() {
     <TerminalFrame
       title="mysql · redis"
       label="A split terminal: SQL returns 42 orders for user 1187, Redis returns a cart with 2 items, and the UI value 42 matches the database"
-      className="aspect-[16/10] w-full"
+      className="aspect-[4/5] w-full sm:aspect-[16/10]"
     >
       <div data-root className="absolute inset-0 flex flex-col font-display text-[10px] leading-relaxed md:text-[11.5px]">
         <div className="grid min-h-0 flex-1 grid-cols-1 divide-y divide-line sm:grid-cols-[1.35fr_1fr] sm:divide-x sm:divide-y-0">
