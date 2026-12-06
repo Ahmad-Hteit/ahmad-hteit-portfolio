@@ -79,7 +79,7 @@ export function HeroName() {
 
   return (
     <div ref={root} className="relative">
-      <h1 id="hero-title" className="hero-name text-chalk">
+      <h1 id="hero-title" className="hero-name text-chalk" translate="no">
         <span className="sr-only">{profile.name}</span>
         <span aria-hidden className="block">
           {profile.firstName}

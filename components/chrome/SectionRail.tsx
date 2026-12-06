@@ -39,7 +39,7 @@ export function SectionRail() {
                     <span className="font-display text-[11px] leading-none text-pass">✓</span>
                   ) : (
                     <span
-                      className={`block h-px transition-all duration-300 ${
+                      className={`block h-px transition-[width,background-color] duration-300 ${
                         isActive ? "run-accent w-5 bg-run" : "w-3 bg-mist/60 group-hover:w-4 group-hover:bg-chalk"
                       }`}
                     />

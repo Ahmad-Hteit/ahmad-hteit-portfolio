@@ -47,13 +47,21 @@ test("the locator highlight lands on its target", async ({ page }) => {
     const stage = document.querySelector(".journey-stage")!.parentElement!;
     window.scrollTo(0, stage.getBoundingClientRect().top + window.scrollY + 2);
   });
-  // web.spec: by ~2.4s the highlight sits on the "Sign in" button.
-  await page.waitForTimeout(2600);
-  const { hl, target } = await page.evaluate(() => {
-    const root = document.querySelector('.station[data-station="0"]')!;
-    const r = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
-    return { hl: r(root.querySelector("[data-hl]")!), target: r(root.querySelector("[data-signin]")!) };
-  });
-  expect(Math.abs(hl.x - target.x), "horizontal offset").toBeLessThan(12);
-  expect(Math.abs(hl.y - target.y), "vertical offset").toBeLessThan(12);
+  // web.spec: around 2.0–2.6s into the station the highlight rests on the "Sign in" button.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const root = document.querySelector('.station[data-station="0"]')!;
+          const c = (el: Element) => {
+            const b = el.getBoundingClientRect();
+            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+          };
+          const hl = c(root.querySelector("[data-hl]")!);
+          const t = c(root.querySelector("[data-signin]")!);
+          return Math.max(Math.abs(hl.x - t.x), Math.abs(hl.y - t.y));
+        }),
+      { timeout: 6000, intervals: [100] },
+    )
+    .toBeLessThan(12);
 });

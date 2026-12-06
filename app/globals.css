@@ -58,6 +58,26 @@
     overflow-x: clip;
   }
 
+  /* Hash navigation without JS lands below the fixed header. */
+  section[id] {
+    scroll-margin-top: 88px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   ::selection {
     background: var(--color-run);
     color: var(--color-ink);

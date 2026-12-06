@@ -162,7 +162,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       onKeyDown={onKeyDown}
       className={
         sheet
-          ? "fixed inset-0 z-[60] flex flex-col bg-panel p-4 pt-[max(1rem,env(safe-area-inset-top))]"
+          ? "fixed inset-0 z-[60] flex flex-col overscroll-contain bg-panel p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
           : `relative flex flex-col rounded-[20px] border border-line bg-panel p-4 md:p-5 ${expanded ? "md:h-[70vh]" : ""}`
       }
     >
@@ -251,6 +251,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
         <input
           ref={inputRef}
           id="chat-input"
+          name="question"
           type="text"
           autoComplete="off"
           enterKeyHint="send"

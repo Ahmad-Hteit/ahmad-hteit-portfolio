@@ -38,9 +38,9 @@ export function MobileMenu({ active }: { active: string }) {
         id="mobile-menu"
         ref={ref}
         aria-label="Menu"
-        className="mobile-menu m-0 h-dvh max-h-none w-screen max-w-none bg-ink p-0 text-chalk backdrop:bg-ink"
+        className="mobile-menu m-0 h-dvh max-h-none w-screen max-w-none overscroll-contain bg-ink p-0 text-chalk backdrop:bg-ink"
       >
-        <div className="page flex h-full flex-col pt-3 pb-8">
+        <div className="page flex h-full flex-col pt-3 pb-[max(2rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between">
             <span className="grid size-11 place-items-center font-display text-sm font-bold" aria-hidden>
               AH
