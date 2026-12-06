@@ -5,7 +5,7 @@ export function Marquee() {
   const row = () => (
     <ul className="flex flex-none items-center gap-10 pr-10">
       {marqueeTools.map((t) => (
-        <li key={t} className="flex items-center gap-10 font-display text-[clamp(28px,4vw,48px)] font-semibold tracking-tight whitespace-nowrap text-[#2a3342]">
+        <li key={t} className="flex items-center gap-10 font-display text-[clamp(28px,4vw,48px)] font-semibold tracking-tight whitespace-nowrap text-[#5d6676]">
           {t}
           <span aria-hidden className="text-[0.5em] text-mist/40">
             ✦

@@ -89,7 +89,7 @@ export function Projects() {
 
         <div
           data-viewport
-          className="no-scrollbar mt-8 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth"
+          className="no-scrollbar relative mt-8 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth"
           tabIndex={0}
           role="region"
           aria-label="Featured projects, scroll sideways"
@@ -134,7 +134,7 @@ function ProjectCard({ project: p, index }: { project: Project; index: number })
   return (
     <li
       data-card
-      className="flex w-[min(84vw,420px)] flex-none snap-start flex-col overflow-hidden rounded-[28px] border border-line bg-panel lg:w-[480px]"
+      className="relative flex w-[min(84vw,420px)] flex-none snap-start flex-col overflow-hidden rounded-[28px] border border-line bg-panel lg:w-[480px]"
     >
       <div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-ink">
         <ProjectPreview project={p} sizes="(max-width: 1024px) 84vw, 480px" priority={false} />

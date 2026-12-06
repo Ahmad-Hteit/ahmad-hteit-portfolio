@@ -17,7 +17,8 @@ import { Skills } from "@/components/sections/Skills";
 
 export default function Home() {
   // AI chat turns on only when the server has a key. The value never reaches the client.
-  const aiEnabled = Boolean(process.env.ANTHROPIC_API_KEY);
+  // CHAT_AI=off forces the scripted engine (the test suite uses it so tests never call a paid API).
+  const aiEnabled = Boolean(process.env.ANTHROPIC_API_KEY) && process.env.CHAT_AI !== "off";
 
   return (
     <MotionProvider>

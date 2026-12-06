@@ -45,6 +45,11 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
 
   const sheet = expanded && isMobile;
 
+  // Marks the card interactive (tests wait for it; before hydration Enter would submit the native form).
+  useEffect(() => {
+    cardRef.current?.setAttribute("data-hydrated", "");
+  }, []);
+
   // Lock page scroll while the mobile sheet is open.
   useEffect(() => {
     if (!sheet) return;
@@ -228,7 +233,7 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       </div>
 
       <form
-        className="mt-3 flex items-center gap-2 rounded-full border border-line bg-ink/70 p-1 pl-4 focus-within:border-run"
+        className="mt-3 flex items-center gap-2 rounded-full border border-line bg-ink/70 p-1 pl-4 focus-within:border-run focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-run"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);

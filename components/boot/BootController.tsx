@@ -15,6 +15,7 @@ export function BootController() {
     }
     const overlay = document.querySelector<HTMLElement>("[data-boot-overlay]");
     const card = document.querySelector<HTMLElement>("[data-boot-card]");
+    overlay?.setAttribute("data-boot-ready", "");
     if (!overlay || !card) {
       html.removeAttribute("data-boot");
       signalBootDone();

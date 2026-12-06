@@ -41,9 +41,8 @@ export function Nav() {
           href="#top"
           onClick={go("top")}
           className="glass grid size-11 place-items-center rounded-full font-display text-sm font-bold tracking-tight"
-          aria-label="Ahmad Hteit, back to top"
         >
-          AH
+          AH<span className="sr-only">: Ahmad Hteit, back to top</span>
         </a>
 
         <ul className="glass hidden items-center gap-1 rounded-full p-1 lg:flex">

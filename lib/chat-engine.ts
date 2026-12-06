@@ -37,8 +37,9 @@ function singular(word: string) {
 function tokenScore(token: string, pattern: string): number {
   if (token === pattern) return 1;
   if (singular(token) === singular(pattern)) return 1;
-  // Typo tolerance: words of 5+ letters may be off by one edit.
-  if (token.length >= 5 && pattern.length >= 5 && levenshtein(token, pattern, 1) <= 1) return 0.8;
+  // Typo tolerance: words of 5+ letters may be off by one edit. A typo counts as a full match; ties then go
+  // to the earlier intent, as the brief specifies.
+  if (token.length >= 5 && pattern.length >= 5 && levenshtein(token, pattern, 1) <= 1) return 1;
   return 0;
 }
 
@@ -74,5 +75,5 @@ export function matchIntent(input: string): Intent {
       bestScore = s;
     }
   }
-  return bestScore >= 0.8 ? best : fallback;
+  return bestScore >= 1 ? best : fallback;
 }

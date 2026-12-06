@@ -93,6 +93,8 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
           }
           const total = (count - 1) * 2 + 1;
           master.to({}, { duration: total - master.duration() });
+          // Let snapping rest at the very end too, so the run can finish ("5 passed").
+          master.addLabel("end", total);
 
           let active = -1;
           let inView = false;

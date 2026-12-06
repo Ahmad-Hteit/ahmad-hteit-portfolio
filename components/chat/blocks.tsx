@@ -52,9 +52,9 @@ export function ChatBlockView({ block, onChip }: { block: ChatBlock; onChip: (pr
 function ProjectsCarousel({ first }: { first?: string }) {
   const list = first ? [...projects].sort((a, b) => (a.slug === first ? -1 : b.slug === first ? 1 : 0)) : projects;
   return (
-    <div data-block="projects" className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1" data-lenis-prevent>
+    <div data-block="projects" className="no-scrollbar relative -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1" data-lenis-prevent>
       {list.map((p) => (
-        <article key={p.slug} className="w-56 flex-none snap-start overflow-hidden rounded-[16px] border border-line bg-ink/60">
+        <article key={p.slug} className="relative w-56 flex-none snap-start overflow-hidden rounded-[16px] border border-line bg-ink/60">
           <div className="relative aspect-[16/10] overflow-hidden border-b border-line">
             <ProjectPreview project={p} sizes="224px" />
           </div>
