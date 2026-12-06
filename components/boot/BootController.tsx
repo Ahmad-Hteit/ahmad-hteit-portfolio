@@ -27,6 +27,12 @@ export function BootController() {
       if (finished) return;
       finished = true;
       cleanup();
+      // Late hydration: the CSS safety net already hid the overlay. Hand off without re-showing it.
+      if (getComputedStyle(overlay).visibility === "hidden" || parseFloat(getComputedStyle(overlay).opacity) < 0.05) {
+        html.removeAttribute("data-boot");
+        signalBootDone();
+        return;
+      }
       overlay.style.animation = "none";
       const name = document.getElementById("hero-title");
       const c = card.getBoundingClientRect();
