@@ -1,6 +1,6 @@
 import { Boot } from "@/components/boot/Boot";
 import { SiteBackground } from "@/components/bg/SiteBackground";
-import { Hud } from "@/components/chrome/Hud";
+import { HudLoader } from "@/components/chrome/HudLoader";
 import { Nav } from "@/components/chrome/Nav";
 import { ScrollProgress } from "@/components/chrome/ScrollProgress";
 import { SectionRail } from "@/components/chrome/SectionRail";
@@ -37,7 +37,7 @@ export default function Home() {
       <ScrollProgress />
       <Nav />
       <SectionRail />
-      <Hud commit={commit} />
+      <HudLoader commit={commit} />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero aiEnabled={aiEnabled} />
         <Journey />

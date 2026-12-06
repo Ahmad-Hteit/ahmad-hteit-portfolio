@@ -6,7 +6,9 @@ import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ExternalIcon, GitHubIcon, PlayIcon } from "@/components/chrome/icons";
-import { ProjectDialog } from "./ProjectDialog";
+import dynamic from "next/dynamic";
+// The detail panel loads on demand (first open), keeping it out of the initial bundle.
+const ProjectDialog = dynamic(() => import("./ProjectDialog").then((m) => m.ProjectDialog), { ssr: false });
 import { ProjectPreview } from "./ProjectPreview";
 
 /**

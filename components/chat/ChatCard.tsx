@@ -17,6 +17,7 @@ import {
   type ChatBlock,
 } from "@/content/chat";
 import { whenBootDone } from "@/lib/boot";
+import { useFxReady } from "@/lib/fx-ready";
 import { profile } from "@/content/profile";
 import { matchIntent } from "@/lib/chat-engine";
 import { getLenis } from "@/lib/scroll";
@@ -49,6 +50,8 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
   const cardRef = useRef<HTMLElement>(null);
   const titleId = useId();
   const [focused, setFocused] = useState(false);
+  // The typewriter placeholder starts with the other effects (first interaction); until then the static one shows.
+  const fx = useFxReady();
   const [powered, setPowered] = useState(false);
   const [nudge, setNudge] = useState(false);
   const touched = useRef(false);
@@ -315,10 +318,10 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
           }}
           onBlur={() => setFocused(false)}
           placeholder={chatPlaceholder}
-          data-typewriter={powered && !reduced ? "on" : "off"}
+          data-typewriter={powered && fx && !reduced ? "on" : "off"}
           className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-chalk outline-none placeholder:text-mist data-[typewriter=on]:placeholder:text-transparent"
         />
-        {powered && !reduced && !input && <TypewriterHint paused={focused} />}
+        {powered && fx && !reduced && !input && <TypewriterHint paused={focused} />}
         <button
           type="submit"
           aria-label="Send"
