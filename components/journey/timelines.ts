@@ -44,19 +44,37 @@ function resetSteps(tl: gsap.core.Timeline, steps: Steps) {
   steps.forEach((s) => stepState(tl, s, "pending", 0));
 }
 
+/**
+ * Moves the locator highlight onto `target`. Positions are measured against the highlight's own offsetParent,
+ * lazily (function-based values), so they're right for the current layout each time the station restarts
+ * (the stage calls `invalidate()` before `restart()`).
+ */
 function moveHighlight(tl: gsap.core.Timeline, root: HTMLElement, target: HTMLElement, label: string, at: number | string) {
   const hl = q(root, "[data-hl]");
   const tip = q(root, "[data-hl-tip]");
-  const box = offsetWithin(target, root);
-  tl.to(hl, { x: box.x - 3, y: box.y - 3, width: box.w + 6, height: box.h + 6, opacity: 1, duration: 0.45, ease: "power3.inOut" }, at);
+  const box = () => offsetWithin(target, hl.offsetParent as HTMLElement);
+  tl.to(
+    hl,
+    {
+      x: () => box().x - 3,
+      y: () => box().y - 3,
+      width: () => box().w + 6,
+      height: () => box().h + 6,
+      opacity: 1,
+      duration: 0.45,
+      ease: "power3.inOut",
+    },
+    at,
+  );
   tl.set(tip, { textContent: label }, at);
 }
 
 function typeInto(tl: gsap.core.Timeline, el: HTMLElement, text: string, duration: number, at: number | string) {
   const o = { n: 0 };
   tl.set(el, { textContent: "" }, at);
-  tl.to(
+  tl.fromTo(
     o,
+    { n: 0 },
     {
       n: text.length,
       duration,
@@ -134,8 +152,8 @@ export function mobileTimeline(device: HTMLElement, steps: Steps) {
   const cart = q(root, "[data-t=cart-badge]");
 
   const tap = (target: HTMLElement, at: number) => {
-    const b = offsetWithin(target, root);
-    tl.set(ripple, { x: b.x + b.w / 2 - 20, y: b.y + b.h / 2 - 20, scale: 0.2, opacity: 0.9 }, at);
+    const b = () => offsetWithin(target, ripple.offsetParent as HTMLElement);
+    tl.set(ripple, { x: () => b().x + b().w / 2 - 20, y: () => b().y + b().h / 2 - 20, scale: 0.2, opacity: 0.9 }, at);
     tl.to(ripple, { scale: 2.4, opacity: 0, duration: 0.55, ease: "expo.out" }, at);
   };
 
@@ -231,7 +249,8 @@ export function buildTimeline(device: HTMLElement, steps: Steps) {
   const tl = gsap.timeline({ paused: true });
   const cards = Array.from(device.querySelectorAll<HTMLElement>("[data-build-card]"));
   resetSteps(tl, steps);
-  tl.from(cards, { opacity: 0, yPercent: 12, duration: 0.8, stagger: 0.06, ease: "expo.out" }, 0.1);
+  // fromTo (not from): the stage invalidates before each restart, and a from() would re-record a half-faded state.
+  tl.fromTo(cards, { opacity: 0, yPercent: 12 }, { opacity: 1, yPercent: 0, duration: 0.8, stagger: 0.06, ease: "expo.out" }, 0.1);
   steps.forEach((s, i) => {
     stepState(tl, s, "run", 0.2 + i * 0.35);
     stepState(tl, s, "pass", 0.45 + i * 0.35);

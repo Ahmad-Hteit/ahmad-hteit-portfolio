@@ -1,6 +1,6 @@
 import { profile } from "@/content/profile";
 import { ChatCard } from "@/components/chat/ChatCard";
-import { GitHubIcon, LinkedInIcon, MailIcon } from "@/components/chrome/icons";
+import { ExternalIcon, GitHubIcon, LinkedInIcon, MailIcon } from "@/components/chrome/icons";
 import { HeroName } from "./HeroName";
 import { LocalTime } from "./LocalTime";
 import { HeroActions } from "./HeroActions";
@@ -27,7 +27,7 @@ function Lede({ text }: { text: string }) {
 
 export function Hero({ aiEnabled }: { aiEnabled: boolean }) {
   return (
-    <section id="hero" aria-labelledby="hero-title" className="relative isolate pt-24 pb-14 md:pt-32 lg:min-h-[100svh] lg:pb-16">
+    <section id="hero" aria-labelledby="hero-title" className="relative pt-24 pb-14 md:pt-32 lg:min-h-[100svh] lg:pb-16">
       <HeroBackdrop />
       <div className="page grid-12 gap-y-10 lg:gap-y-12">
         <div className="col-span-12 flex flex-col lg:col-span-7">
@@ -62,9 +62,9 @@ export function Hero({ aiEnabled }: { aiEnabled: boolean }) {
             </span>
             <span
               aria-hidden
-              className="grid size-10 place-items-center rounded-[12px] border border-line font-display text-[12px] font-bold text-chalk transition-transform duration-500 ease-[var(--ease-expo)] group-hover:-rotate-6"
+              className="grid size-10 place-items-center rounded-[12px] border border-line text-mist transition-[color,transform] duration-500 ease-[var(--ease-expo)] group-hover:-translate-y-0.5 group-hover:text-chalk"
             >
-              2W
+              <ExternalIcon width={18} height={18} />
             </span>
           </a>
         </div>

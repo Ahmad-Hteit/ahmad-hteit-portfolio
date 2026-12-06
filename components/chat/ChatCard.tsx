@@ -90,11 +90,13 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
     };
   }, [reduced]);
 
-  // Keep the newest message in view.
+  // Keep the newest message in view. Only when there is a conversation: any programmatic scroll during load
+  // makes Chrome stop recording LCP for the page.
   useEffect(() => {
     const el = threadRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
-  }, [messages, reduced]);
+    if (!el || messages.length === 0) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [messages]);
 
   const send = useCallback(
     async (raw: string) => {
@@ -153,6 +155,8 @@ export function ChatCard({ aiEnabled = false }: { aiEnabled?: boolean }) {
       id="chat"
       aria-labelledby={titleId}
       data-expanded={expanded ? "true" : "false"}
+      role={sheet ? "dialog" : undefined}
+      aria-modal={sheet ? true : undefined}
       layout={!isMobile && !reduced ? "size" : false}
       transition={{ type: "spring", stiffness: 260, damping: 32 }}
       onKeyDown={onKeyDown}

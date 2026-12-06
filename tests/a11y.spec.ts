@@ -7,7 +7,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.goto("/");
     await scrollThrough(page);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(600);
+    // Let scroll-triggered entrances finish (mid-fade text would read as low contrast).
+    await page.waitForTimeout(2000);
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

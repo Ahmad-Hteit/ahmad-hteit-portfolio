@@ -45,3 +45,14 @@ test("chat engine tolerates typos and ties", async ({ page }) => {
   await expect(last).toContainText("AWS Certified SysOps");
   await expect(last).not.toContainText("ISTQB Foundation Level certified");
 });
+
+test("the expanded chat's close button is reachable by pointer", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator("#chat");
+  await expect(card).toHaveAttribute("data-hydrated", "");
+  await card.getByRole("button", { name: "Projects", exact: true }).click();
+  await expect(card).toHaveAttribute("data-expanded", "true");
+  // A real click/tap (not keyboard): fails if anything (e.g. the site header) sits on top of the button.
+  await card.getByRole("button", { name: "Collapse chat" }).click({ timeout: 5000 });
+  await expect(card).toHaveAttribute("data-expanded", "false");
+});

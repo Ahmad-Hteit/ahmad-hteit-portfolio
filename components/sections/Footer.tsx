@@ -2,7 +2,7 @@ import { profile, site } from "@/content/profile";
 
 export function Footer() {
   return (
-    <footer className="relative z-[1] pt-10 pb-12 text-sm text-mist">
+    <footer className="pt-10 pb-12 text-sm text-mist">
       <div className="page flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-1.5">
           <p className="text-chalk">© 2026 {profile.name}</p>

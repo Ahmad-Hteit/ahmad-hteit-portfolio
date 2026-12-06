@@ -42,8 +42,8 @@ export function Skills() {
                             <button
                               type="button"
                               aria-pressed={on}
-                              aria-controls="skill-panel"
-                              onMouseEnter={() => setActive({ group: g.group, tool: t })}
+                              aria-controls="skill-panel skill-panel-m"
+                              onPointerEnter={(e) => e.pointerType === "mouse" && setActive({ group: g.group, tool: t })}
                               onFocus={() => setActive({ group: g.group, tool: t })}
                               onClick={() => setActive({ group: g.group, tool: t })}
                               className={`chip min-h-11 transition-colors md:min-h-9 ${
@@ -56,15 +56,14 @@ export function Skills() {
                         );
                       })}
                     </ul>
-                    {active.group === g.group && (
-                      <div className="mt-3 lg:hidden">
-                        <Panel active={active} reduced={reduced} />
-                      </div>
-                    )}
                   </div>
                 </li>
               ))}
             </ul>
+            {/* Mobile: one sticky panel below the matrix, so chips never move under a finger. */}
+            <div className="sticky bottom-4 z-10 mt-4 lg:hidden">
+              <Panel active={active} reduced={reduced} id="skill-panel-m" compact />
+            </div>
           </div>
           <aside className="hidden lg:col-span-4 lg:block">
             <div className="sticky top-28">
@@ -77,10 +76,10 @@ export function Skills() {
   );
 }
 
-function Panel({ active, reduced, id }: { active: Active; reduced: boolean; id?: string }) {
+function Panel({ active, reduced, id, compact = false }: { active: Active; reduced: boolean; id?: string; compact?: boolean }) {
   const places = usedIn[active.tool];
   return (
-    <div id={id} aria-live="polite" className="rounded-[16px] border border-line bg-panel p-5">
+    <div id={id} aria-live="polite" className={`rounded-[16px] border border-line bg-panel ${compact ? "p-4" : "p-5"}`}>
       <AnimatePresence mode="wait" initial={false}>
         <m.div
           key={active.tool}
@@ -90,7 +89,7 @@ function Panel({ active, reduced, id }: { active: Active; reduced: boolean; id?:
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         >
           <p className="font-display text-sm text-mist">{active.group}</p>
-          <p className="mt-1 font-display text-xl font-semibold">{active.tool}</p>
+          <p className={`mt-1 font-display font-semibold ${compact ? "text-lg" : "text-xl"}`}>{active.tool}</p>
           {places ? (
             <>
               <p className="mt-4 text-sm text-mist">Where I used it</p>

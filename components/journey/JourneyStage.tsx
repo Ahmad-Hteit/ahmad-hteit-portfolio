@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { journey } from "@/content/profile";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 import { getLenis } from "@/lib/scroll";
 import { stationTimelines } from "./timelines";
 
@@ -39,8 +40,11 @@ function poses(mobile: boolean) {
 export function JourneyStage({ children, count }: { children: ReactNode; count: number }) {
   const root = useRef<HTMLDivElement>(null);
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const mm = gsap.matchMedia();
       mm.add(
         { motion: "(prefers-reduced-motion: no-preference)", mobile: "(max-width: 767px)", coarse: "(pointer: coarse)" },
@@ -62,6 +66,22 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
           const dots = gsap.utils.toArray<HTMLButtonElement>("[data-dot]", el);
 
           el.dataset.mode = "stage";
+
+          // Scale each device down to the space its grid area actually has (short phone screens), so devices
+          // never cover the captions. Uses the CSS `scale` property, which composes with GSAP's transforms.
+          const fit = () => {
+            devices.forEach((d) => {
+              const inner = d.firstElementChild as HTMLElement | null;
+              if (!inner) return;
+              inner.style.scale = "";
+              const s = Math.min(1, d.clientHeight / Math.max(1, inner.offsetHeight), d.clientWidth / Math.max(1, inner.offsetWidth));
+              inner.style.scale = s < 0.995 ? s.toFixed(3) : "";
+              // An oversized child grows its grid row downward from the top, so scale from the top edge.
+              inner.style.transformOrigin = s < 0.995 ? "50% 0" : "";
+            });
+          };
+          fit();
+          ScrollTrigger.addEventListener("refreshInit", fit);
 
           // Per-station screen timelines (time-based, not scrubbed).
           const screenTls = stations.map((s, i) => {
@@ -104,7 +124,7 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
             if (i === active) return;
             if (active >= 0) screenTls[active]?.pause();
             active = i;
-            if (inView) screenTls[i]?.restart();
+            if (inView) screenTls[i]?.invalidate().restart();
             texts.forEach((t, j) => {
               t.inert = j !== i;
             });
@@ -151,7 +171,7 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
             end: "bottom top",
             onToggle: (self) => {
               inView = self.isActive;
-              if (inView && active >= 0) screenTls[active]?.restart();
+              if (inView && active >= 0) screenTls[active]?.invalidate().restart();
               else if (!inView && active >= 0) screenTls[active]?.pause();
             },
           });
@@ -177,6 +197,8 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
             st.kill();
             view.kill();
             texts.forEach((t) => (t.inert = false));
+            ScrollTrigger.removeEventListener("refreshInit", fit);
+            devices.forEach((d) => (d.firstElementChild as HTMLElement | null)?.style.removeProperty("scale"));
             el.dataset.mode = "static";
             el.dataset.done = "false";
             hudRun.hidden = false;
@@ -185,7 +207,7 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
         },
       );
     },
-    { scope: root },
+    { scope: root, dependencies: [fx], revertOnUpdate: true },
   );
 
   return (

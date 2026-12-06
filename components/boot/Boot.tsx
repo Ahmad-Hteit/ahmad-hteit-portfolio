@@ -2,14 +2,15 @@ import { bootTests } from "@/content/profile";
 import { BootController } from "./BootController";
 
 /**
- * Server-rendered boot overlay. It only displays when the inline head script set html[data-boot]
+ * Server-rendered boot overlay, slightly translucent: the hero is really painted underneath (an opaque
+ * full-screen layer would make Chrome skip painting it and delay LCP). It only displays when the inline head script set html[data-boot]
  * (first visit this session, motion allowed), so it paints instantly and crawlers / LCP never wait on JS.
  * Lines reveal with CSS delays; BootController handles the handoff, Skip, and any key or click.
  */
 export function Boot() {
   const total = bootTests.reduce((s, t) => s + t.ms, 0);
   return (
-    <div className="boot fixed inset-0 z-[100] place-items-center bg-ink px-4" data-boot-overlay aria-hidden="true">
+    <div className="boot fixed inset-0 z-[100] place-items-center bg-ink/[0.88] px-4" data-boot-overlay aria-hidden="true">
       <div data-boot-card className="w-full max-w-[34rem] rounded-[20px] border border-line bg-panel p-5 font-display text-[12px] leading-[1.9] sm:p-6 sm:text-sm">
         <p className="boot-line text-chalk" style={{ "--i": 0 } as React.CSSProperties}>
           <span className="text-mist">$</span> npx playwright test --grep @boot

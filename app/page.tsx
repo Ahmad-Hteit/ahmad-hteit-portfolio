@@ -31,7 +31,7 @@ export default function Home() {
       <ScrollProgress />
       <Nav />
       <SectionRail />
-      <main id="main" tabIndex={-1} className="relative z-[1] outline-none">
+      <main id="main" tabIndex={-1} className="outline-none">
         <Hero aiEnabled={aiEnabled} />
         <Journey />
         <About />

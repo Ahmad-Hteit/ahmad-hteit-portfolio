@@ -9,7 +9,12 @@ export function SectionRail() {
   const { active, passed, finished } = useActiveSection();
 
   return (
-    <nav aria-label="Sections" className="fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 xl:block">
+    <nav
+      aria-label="Sections"
+      data-hidden={active === "journey" ? "true" : "false"}
+      inert={active === "journey"}
+      className="section-rail fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 transition-opacity duration-300 xl:block"
+    >
       <ol className="flex flex-col items-end gap-1">
         {sections.map((s) => {
           const isActive = active === s.id;

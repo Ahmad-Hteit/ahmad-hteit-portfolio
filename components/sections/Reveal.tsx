@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { gsap, motionOk, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 
 /**
  * A section's single entrance: children fade and rise once (expo.out, 0.8s, stagger ≤ 0.06).
@@ -10,8 +11,11 @@ import { gsap, motionOk, useGSAP } from "@/lib/gsap";
 export function Reveal({ children, className = "", stagger = false }: { children: ReactNode; className?: string; stagger?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const mm = gsap.matchMedia();
       mm.add(motionOk, () => {
         const targets = stagger ? Array.from(ref.current!.children) : [ref.current!];
@@ -25,7 +29,7 @@ export function Reveal({ children, className = "", stagger = false }: { children
         });
       });
     },
-    { scope: ref },
+    { scope: ref, dependencies: [fx], revertOnUpdate: true },
   );
 
   return (

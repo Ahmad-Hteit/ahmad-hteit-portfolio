@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { setLenis } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { useFxReady } from "@/lib/fx-ready";
 
 /**
  * Lenis smooth scroll driven by GSAP's ticker, so ScrollTrigger and Lenis share one clock.
@@ -13,9 +14,10 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
  */
 export function SmoothScroll() {
   const reduced = useReducedMotion();
+  const fx = useFxReady();
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !fx) return;
     const lenis = new Lenis({ autoRaf: false, lerp: 0.1, anchors: false });
     lenis.on("scroll", ScrollTrigger.update);
     const update = (time: number) => lenis.raf(time * 1000);
@@ -27,7 +29,7 @@ export function SmoothScroll() {
       lenis.destroy();
       setLenis(null);
     };
-  }, [reduced]);
+  }, [reduced, fx]);
 
   return null;
 }

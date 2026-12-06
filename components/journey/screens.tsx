@@ -254,10 +254,10 @@ export function BuildScreen() {
         <div key={p.slug} data-build-card className={`absolute ${place[i]} [transform-style:preserve-3d]`}>
           <BrowserFrame url={p.live?.replace("https://", "") ?? `${p.slug}`} label={p.name} glow={i === 2 ? "amber" : "cool"} className="w-full">
             <div className="relative aspect-[16/9.5]">
-              {p.image && <Image src={p.image} alt="" fill sizes="(max-width: 768px) 50vw, 420px" className="object-cover object-top" />}
+              {p.image && <Image src={p.image} alt="" fill sizes="(max-width: 768px) 50vw, 420px" className="object-cover object-left-top" />}
             </div>
           </BrowserFrame>
-          <p className="mt-2 font-display text-[11px] text-mist">{p.name}</p>
+          <p className="mt-2 hidden font-display text-[11px] text-mist sm:block">{p.name}</p>
         </div>
       ))}
     </div>

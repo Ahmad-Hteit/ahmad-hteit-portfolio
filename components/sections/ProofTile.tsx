@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { profile } from "@/content/profile";
 import { gsap, motionOk, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 
 /** The one metric worth a visual: suite runtime 9.5 h → 2 h. Markup shows the final state; the bar animates once. */
 export function ProofTile() {
@@ -10,8 +11,11 @@ export function ProofTile() {
   const { before, after, unit, label, caption } = profile.proof;
   const ratio = after / before;
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const mm = gsap.matchMedia();
       mm.add(motionOk, () => {
         const bar = ref.current!.querySelector<HTMLElement>("[data-bar]")!;
@@ -36,7 +40,7 @@ export function ProofTile() {
           );
       });
     },
-    { scope: ref },
+    { scope: ref, dependencies: [fx], revertOnUpdate: true },
   );
 
   return (

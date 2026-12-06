@@ -37,3 +37,23 @@ test("scrolling through the Journey runs 1/5 to 5 passed", async ({ page }) => {
   await expect(hud).toContainText("5 passed", { timeout: 8000 });
   await expect(page.locator("[data-dot]").last()).toHaveAttribute("aria-current", "step");
 });
+
+test("the locator highlight lands on its target", async ({ page }) => {
+  await page.goto("/");
+  const journey = page.locator(".journey");
+  await journey.scrollIntoViewIfNeeded();
+  if ((await journey.getAttribute("data-mode")) === "static") return;
+  await page.evaluate(() => {
+    const stage = document.querySelector(".journey-stage")!.parentElement!;
+    window.scrollTo(0, stage.getBoundingClientRect().top + window.scrollY + 2);
+  });
+  // web.spec: by ~2.4s the highlight sits on the "Sign in" button.
+  await page.waitForTimeout(2600);
+  const { hl, target } = await page.evaluate(() => {
+    const root = document.querySelector('.station[data-station="0"]')!;
+    const r = (el: Element) => { const b = el.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; };
+    return { hl: r(root.querySelector("[data-hl]")!), target: r(root.querySelector("[data-signin]")!) };
+  });
+  expect(Math.abs(hl.x - target.x), "horizontal offset").toBeLessThan(12);
+  expect(Math.abs(hl.y - target.y), "vertical offset").toBeLessThan(12);
+});

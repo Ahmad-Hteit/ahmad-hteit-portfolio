@@ -132,7 +132,8 @@ export default function Cursor() {
 
   return (
     <>
-      <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
+      {/* Negative z-index: above the html background, below all page content (no stacking context needed on main). */}
+      <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
       <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] overflow-hidden [contain:strict]">
         <div
           ref={ring}

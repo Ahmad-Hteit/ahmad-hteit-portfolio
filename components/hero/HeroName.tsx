@@ -25,19 +25,52 @@ export function HeroName() {
         gsap.set(note, { opacity: 0, y: 8 });
 
         const tl = gsap.timeline({ paused: true });
-        tl.fromTo(name, { "--wdth": 75 }, { "--wdth": 112.5, duration: 0.9, ease: "expo.out" })
-          .to(last, {
-            duration: 0.6,
-            scrambleText: { text: profile.lastName, chars: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", speed: 0.6 },
-            ease: "none",
-          })
-          .to(path, { drawSVG: "100%", duration: 0.8, ease: "power2.inOut" })
-          .to(note, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, "-=0.35");
+        tl.fromTo(name, { "--wdth": 75 }, { "--wdth": 112.5, duration: 0.9, ease: "expo.out" });
+        // "Hteit" resolves one letter at a time (0.6s). It stays a single text node during the width animation
+        // (no per-letter boxes to shift), is split into fixed-width letters only for the scramble, then restored.
+        const scrambleAt = tl.duration();
+        const word = profile.lastName;
+        let sub: gsap.core.Timeline | null = null;
+        const scramble = () => {
+          const node = last.firstChild;
+          if (!node || node.nodeType !== Node.TEXT_NODE) return;
+          const widths = [...word].map((_, i) => {
+            const r = document.createRange();
+            r.setStart(node, i);
+            r.setEnd(node, i + 1);
+            return r.getBoundingClientRect().width;
+          });
+          last.textContent = "";
+          const letters = [...word].map((c, i) => {
+            const el = document.createElement("span");
+            el.className = "inline-block";
+            el.style.width = `${widths[i]}px`;
+            el.textContent = c;
+            last.appendChild(el);
+            return el;
+          });
+          sub = gsap.timeline({ onComplete: () => void (last.textContent = word) });
+          letters.forEach((el, i) =>
+            sub!.to(
+              el,
+              { duration: 0.42, scrambleText: { text: word[i], chars: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", speed: 0.6 }, ease: "none" },
+              i * 0.045,
+            ),
+          );
+        };
+        tl.call(scramble, undefined, scrambleAt);
+        tl.to(path, { drawSVG: "100%", duration: 0.8, ease: "power2.inOut" }, scrambleAt + 0.62).to(
+          note,
+          { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" },
+          "-=0.35",
+        );
 
         const off = whenBootDone(() => tl.play());
         return () => {
           off();
           tl.kill();
+          sub?.kill();
+          last.textContent = word;
         };
       });
     },

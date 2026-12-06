@@ -4,6 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { profile, sections } from "@/content/profile";
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 import { ChatIcon, CopyIcon, DownloadIcon, GitHubIcon, LinkedInIcon, MailIcon } from "@/components/chrome/icons";
 
 /**
@@ -15,8 +16,11 @@ export function Contact() {
   const [toast, setToast] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const summary = root.current!.querySelector<HTMLElement>("[data-summary]")!;
       const mm = gsap.matchMedia();
       mm.add(motionOk, () => {
@@ -42,7 +46,7 @@ export function Contact() {
         });
       });
     },
-    { scope: root },
+    { scope: root, dependencies: [fx], revertOnUpdate: true },
   );
 
   useEffect(() => () => {
@@ -75,7 +79,7 @@ export function Contact() {
         <p data-contact-reveal className="spec-label">
           contact.spec.ts
         </p>
-        <h2 data-contact-reveal id="contact-title" className="mt-3 max-w-[16ch] font-display text-[clamp(36px,6.4vw,88px)] leading-[1] font-bold tracking-tight">
+        <h2 data-contact-reveal id="contact-title" className="mt-3 max-w-[16ch] font-display text-[clamp(36px,5.6vw,64px)] leading-[1.02] font-bold tracking-tight">
           Need something tested, or built?
         </h2>
         <p data-contact-reveal className="prose-measure mt-6 text-lg text-mist">

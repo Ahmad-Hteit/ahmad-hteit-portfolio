@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { archive, projects, type Project } from "@/content/profile";
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 import { ExternalIcon, GitHubIcon, PlayIcon } from "@/components/chrome/icons";
 import { ProjectPreview } from "./ProjectPreview";
 
@@ -14,8 +15,11 @@ export function Projects() {
   const root = useRef<HTMLElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const mm = gsap.matchMedia();
       mm.add(`(min-width: 1024px) and ${motionOk}`, () => {
         const pin = root.current!.querySelector<HTMLElement>("[data-pin]")!;
@@ -49,7 +53,7 @@ export function Projects() {
         };
       });
     },
-    { scope: root },
+    { scope: root, dependencies: [fx], revertOnUpdate: true },
   );
 
   // Below 1024px (or reduced motion) the rail scrolls natively; keep the counter in sync.
@@ -89,7 +93,9 @@ export function Projects() {
 
         <div
           data-viewport
-          className="no-scrollbar relative mt-8 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth"
+          // scroll-padding matches the track padding, so the first snap point is scrollLeft 0: no snap-scroll on load
+          // (a load-time scroll would stop Chrome from recording LCP).
+          className="no-scrollbar relative mt-8 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overscroll-x-contain scroll-smooth md:scroll-pl-6 lg:scroll-pl-[max(24px,calc((100vw-1320px)/2+24px))]"
           tabIndex={0}
           role="region"
           aria-label="Featured projects, scroll sideways"
@@ -107,7 +113,7 @@ export function Projects() {
         <p className="mt-1 text-mist">Earlier projects from university and practice.</p>
         <ul className="mt-6 divide-y divide-line border-y border-line">
           {archive.map((a) => (
-            <li key={a.name} className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 md:grid-cols-[1.1fr_0.9fr_2fr_auto] md:items-center">
+            <li key={a.name} className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 md:grid-cols-[1.1fr_0.9fr_2fr_15rem] md:items-center">
               <span className="font-semibold text-chalk">{a.name}</span>
               <span className="font-display text-sm text-mist">{a.tech}</span>
               <span className="text-mist">{a.oneLiner}</span>

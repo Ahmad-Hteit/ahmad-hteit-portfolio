@@ -4,6 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useRef, useState } from "react";
 import { profile, type Experience as Job } from "@/content/profile";
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { useFxReady } from "@/lib/fx-ready";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 /** Branch (TwoWayTech) first: it runs alongside everything, so it sits at the top of its own lane. */
@@ -21,8 +22,11 @@ export function Experience() {
   const [open, setOpen] = useState<string | null>(null);
   const reduced = useReducedMotion();
 
+  const fx = useFxReady();
+
   useGSAP(
     () => {
+      if (!fx) return;
       const mm = gsap.matchMedia();
       mm.add(motionOk, () => {
         const lines = gsap.utils.toArray<SVGPathElement>("[data-graph-line]");
@@ -72,7 +76,7 @@ export function Experience() {
         };
       });
     },
-    { scope: root },
+    { scope: root, dependencies: [fx], revertOnUpdate: true },
   );
 
   return (
@@ -120,9 +124,14 @@ export function Experience() {
                       <span>
                         <span className="block font-display text-[clamp(18px,2vw,22px)] font-semibold tracking-tight text-chalk">
                           {e.company}
-                          {branch && <span className="ml-2 align-middle font-display text-[12px] font-normal text-mist">branch</span>}
+                          {branch && (
+                            <>
+                              {" "}
+                              <span className="ml-2 align-middle font-display text-[12px] font-normal text-mist">branch</span>
+                            </>
+                          )}
                         </span>
-                        <span className="mt-0.5 block text-chalk">{e.role}</span>
+                        {" "}<span className="mt-0.5 block text-chalk">{e.role}</span>{" "}
                         <span className="mt-1 block text-mist">{e.summary}</span>
                       </span>
                       <span className="flex flex-row gap-3 font-display text-sm text-mist md:flex-col md:items-end md:gap-1">

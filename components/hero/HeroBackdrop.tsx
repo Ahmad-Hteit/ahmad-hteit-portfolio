@@ -3,20 +3,22 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { useFxReady } from "@/lib/fx-ready";
 
 const DeviceField = dynamic(() => import("./DeviceField"), { ssr: false });
 
 /**
  * CSS dot grid (always painted, and the fallback) plus the R3F device-farm field, which loads only after the
- * page is idle, never under reduced motion, never with Save-Data, and unmounts if it can't hold 45 fps.
+ * visitor first interacts and the page is idle, never under reduced motion, never with Save-Data, and unmounts if it can't hold 45 fps.
  */
 export function HeroBackdrop() {
   const reduced = useReducedMotion();
+  const fx = useFxReady();
   const [load, setLoad] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !fx) return;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (nav.connection?.saveData) return;
     let idle = 0;
@@ -36,7 +38,7 @@ export function HeroBackdrop() {
       window.clearTimeout(timer);
       window.cancelIdleCallback?.(idle);
     };
-  }, [reduced]);
+  }, [reduced, fx]);
 
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
