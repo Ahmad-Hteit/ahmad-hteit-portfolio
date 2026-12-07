@@ -12,7 +12,7 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-4">
           <a href={site.ciRuns} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center" aria-label="Latest CI run on GitHub Actions">
             {/* eslint-disable-next-line @next/next/no-img-element -- external, auto-updating status badge */}
-            <img src={site.ciBadge} alt="CI status" width={108} height={20} loading="lazy" className="h-5 w-auto" />
+            <img src={site.ciBadge} alt="CI status" width={108} height={20} loading="lazy" decoding="async" className="h-5 w-auto" />
           </a>
           <a href={profile.links.source} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline decoration-line underline-offset-4 hover:text-chalk hover:decoration-run">
             Source on GitHub

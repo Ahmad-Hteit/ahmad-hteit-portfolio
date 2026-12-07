@@ -156,6 +156,7 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
             scrub: 0.8,
             animation: master,
             anticipatePin: 1,
+            fastScrollEnd: true,
             invalidateOnRefresh: true,
             snap: {
               snapTo: "labelsDirectional",
@@ -176,6 +177,15 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
             },
           });
 
+          // Layer hints only around the stage (Update 3: will-change while it can animate, off when far away). They go on a
+          // screen before the Journey arrives, so the device layers are built before they are needed, not mid-scroll.
+          const hints = ScrollTrigger.create({
+            trigger: el,
+            start: "top bottom+=100%",
+            end: "bottom top-=100%",
+            onToggle: (self) => void gsap.set([...devices, ...texts], { willChange: self.isActive ? "transform, opacity" : "auto" }),
+          });
+
           const goTo = (i: number) => {
             const y = st.start + ((i * 2 + 0.5) / total) * (st.end - st.start);
             const lenis = getLenis();
@@ -189,13 +199,14 @@ export function JourneyStage({ children, count }: { children: ReactNode; count: 
           });
 
           setActive(0);
-          requestAnimationFrame(() => ScrollTrigger.refresh());
+          // No refresh here: lib/fx-ready.ts refreshes once after every section has created its triggers.
 
           return () => {
             dots.forEach((d, i) => d.removeEventListener("click", handlers[i]));
             screenTls.forEach((tl) => tl.revert());
             st.kill();
             view.kill();
+            hints.kill();
             texts.forEach((t) => (t.inert = false));
             ScrollTrigger.removeEventListener("refreshInit", fit);
             devices.forEach((d) => (d.firstElementChild as HTMLElement | null)?.style.removeProperty("scale"));

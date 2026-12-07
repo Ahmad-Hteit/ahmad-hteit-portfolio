@@ -8,14 +8,17 @@ async function focusedLabel(page: import("@playwright/test").Page) {
   });
 }
 
-test("keyboard reachable @boot", async ({ page }) => {
+test("keyboard reachable @boot", async ({ page, browserName }) => {
+  // Safari's Tab skips links unless "Press Tab to highlight each item" is on (Playwright's WebKit too), so there the
+  // test checks the buttons and their focus rings; link order is covered by Chromium and Firefox.
+  const linksTabbable = browserName !== "webkit";
   await page.goto("/");
   const width = page.viewportSize()!.width;
 
   if (width >= 1024) {
     // Desktop: nav → hero buttons → chat, each with a visible focus ring.
     const seen: string[] = [];
-    for (let i = 0; i < 30 && !seen.includes("See how I test"); i++) {
+    for (let i = 0; i < 30 && !seen.includes(linksTabbable ? "See how I test" : "Send"); i++) {
       await page.keyboard.press("Tab");
       const label = await focusedLabel(page);
       seen.push(label);
@@ -35,6 +38,10 @@ test("keyboard reachable @boot", async ({ page }) => {
     const heroCta = seen.indexOf("See how I test");
     const chat = seen.findIndex((s) => s.startsWith("Ask anything") || s === "What he tests");
     // DOM order since Update 2: nav → name → chat (it sits under the name on mobile) → lede and CTAs.
+    if (!linksTabbable) {
+      expect(chat, seen.join(" | ")).toBeGreaterThan(-1);
+      return;
+    }
     expect(nav, seen.join(" | ")).toBeGreaterThan(-1);
     expect(chat, seen.join(" | ")).toBeGreaterThan(nav);
     expect(heroCta, seen.join(" | ")).toBeGreaterThan(chat);

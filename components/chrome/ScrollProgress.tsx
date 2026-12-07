@@ -1,29 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ScrollTrigger } from "@/lib/gsap";
+import { frameThrottle } from "@/lib/frame";
 
-/** 2px amber bar at the very top. Transform-only, updated once per frame. */
+/**
+ * 2px amber bar at the very top. Transform-only, updated at most once per shared tick. The scrollable height is
+ * cached on resize and ScrollTrigger refresh, so a scroll frame reads only scrollY.
+ */
 export function ScrollProgress() {
   const bar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? window.scrollY / max : 0;
-      if (bar.current) bar.current.style.transform = `scaleX(${p.toFixed(4)})`;
+    let max = 1;
+    const measure = () => {
+      max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      tick.schedule();
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
+    const tick = frameThrottle(() => {
+      if (bar.current) bar.current.style.transform = `scaleX(${Math.min(1, window.scrollY / max).toFixed(4)})`;
+    });
+    const onScroll = () => tick.schedule();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    update();
+    window.addEventListener("resize", measure, { passive: true });
+    ScrollTrigger.addEventListener("refresh", measure);
+    measure();
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+      ScrollTrigger.removeEventListener("refresh", measure);
+      tick.cancel();
     };
   }, []);
 

@@ -257,3 +257,63 @@ HUD, heading reveals, magnetic buttons. Details are in the commit and the report
 - **Journey scroll:** mobile has 0 long tasks. Desktop has one 130 ms task when the pin engages (headless, software
   GL).
 - **Final re-shoot** saved to `review/after/`.
+
+---
+
+# Update 3: fit and feel (started 2026-12-07)
+
+Brief saved verbatim to `docs/UPDATE-3.md`; checklist in `docs/PLAN.md`.
+
+## Baseline (production, pre-Update-3 build, 2026-12-07)
+- Screens: `review/before-3/` (shoot.ts). Hero fit + frames: `review/before-3/hero-fit.md`, `review/before-3/frames.md`.
+- Name-to-card gap (Chromium = WebKit = Firefox): 1024 61 · 1100 66 · 1280 79 · 1366 62 · 1440 30 · 1470 17 · 1512 −1 ·
+  1536–2560 −10. Name past its column from 1470 (+7px) to +34px at ≥1536. Matches the brief's measurements.
+- Primary button bottom: 1280×720 → 806, 1366×657 → 825, 1440×789 → 841 (all below the fold, all engines).
+- backdrop-filter elements at 1440×900: 32 in every engine.
+- Frame probe (scripts/frame-probe.ts; headless Chromium on the Intel Iris Xe GPU via D3D11 flags — without them it
+  falls back to SwiftShader and measures the CPU instead; Playwright WebKit on Windows renders in software ≈ 11 fps,
+  so its numbers only compare before/after):
+
+| Engine | CPU | Phase | p50 | p95 | Longest frame | Long tasks > 50 ms (longest) |
+|---|---|---|---|---|---|---|
+| Chromium | 1× | scroll | 16.7 | 16.8 | 116.7 | 2 (90) |
+| Chromium | 1× | hover | 16.7 | 16.8 | 33.3 | 0 |
+| Chromium | 4× | scroll | 16.7 | 33.4 | 400.1 | 19 (121) |
+| Chromium | 4× | hover | 16.7 | 50.0 | 100.0 | 24 (92) |
+| WebKit | 1× | scroll | 87 | 107 | 134 | n/a |
+| WebKit | 1× | hover | 92 | 108 | 125 | n/a |
+
+## Build log
+- Hero: `#hero` is an inline-size container; grid `minmax(0,1fr) clamp(380px,43%,540px)`, gap `clamp(40px,4cqi,80px)`,
+  side by side from a 928px hero (text column ≥ 460px). Name in cqi of its own column: measured 3.575em per 5-letter
+  line (0.715em per glyph, identical for every glyph, so scramble frames can't widen a line); 25cqi = 89% of the
+  column; 19svh cap. Stacked keeps the phone scale (18.5cqi). Name + annotation share a fit-content box; the underline
+  is sized in the name's em. `data-hero-ready` after fonts + the intro. Short screens (≤ 820px tall) tighten rhythm.
+  Lightning CSS drops the `vw` fallback declaration because every target browser supports cqi/svh.
+- Site audit: section titles, Contact heading, experience company names and Journey headings now use cqi inside
+  `@container` page wrappers / the Journey stage; `(100vw − 1320px)` math → `100%`; dialog width `92%`.
+- Gutter chrome (rail, HUD) only from 1408px (≥ 56px free gutter incl. a Windows scrollbar), and steps aside over the
+  full-bleed Journey and Projects rail.
+- QA: desktop-webkit + desktop-firefox projects, CI installs firefox; `tests/layout.spec.ts` (22 widths × 3 engines +
+  3 short screens). Fixes it found: WebKit's "Desktop Safari" profile renders at DPR 2, where a 2560px frame takes
+  > 500 ms in software and GSAP's lag smoothing stalled the intro → `lagSmoothing(0)` from the first frame (one
+  real-time clock); Firefox logs GitHub's cookie refusal on the CI badge as a console error (test ignores that
+  browser notice); Safari's Tab skips links (keyboard test checks buttons there).
+- Glass budget: real blur only on the nav (`.glass-live`), chat card, project dialog shape and the open experience
+  card; everything else is faux glass (panel 78–86% + diagonal gradient + baked grain, same gradient border).
+  `-webkit-backdrop-filter` emitted, `isolation: isolate` on blurred surfaces, `prefers-reduced-transparency` removes
+  blur. The rotating rings spin a transformed layer (no @property needed); `--lit` snaps without @property.
+- One clock (`lib/frame.ts`): GSAP ticker drives Lenis, R3F (`frameloop="never"` + `advance`), fluid (dt ≤ 1/30, sleeps
+  2 s after the last move or when hidden), cursor, spotlight, magnetic pull, photo tilt, progress bar, active section.
+  One passive window pointermove. Lerps use `1 − (1 − k)^(dt·60)`.
+- Cursor: dot + reticle via quickSetter; the locator box is SVG geometry (no CSS width/height/box-shadow per frame).
+- Experience expand: no Flip size tween; fold-to-header clip, then translate + clip-path grow. Project dialog: clip-path.
+- Lenis: lerp 0.1, wheelMultiplier 1, smoothWheel, syncTouch false, autoRaf false, `lenis/dist/lenis.css`;
+  anchors via `lenis.scrollTo` with the header height and expo-out.
+- ScrollTrigger: effects start after fonts + decoded images, one refresh after setup; `limitCallbacks`,
+  `anticipatePin` + `fastScrollEnd` on both pins. WebGL: drei PerformanceMonitor, DPR 1.25 (0.75–1.5), fewer dots on
+  decline, pulses fade above 1400 px/s. will-change only while the Journey is in view; `contain: layout paint` on
+  cards and devices (layout only on the chat card: its nudge sits outside it).
+- Hover tokens: in 180ms / out 280ms `cubic-bezier(0.22,1,0.36,1)`, press 90ms → 0.98; custom hover rules behind
+  `(hover: hover) and (pointer: fine)`, touch gets `:active`.
+- `?debug=fps` probe (`lib/fps-probe.ts`) + `scripts/frame-probe.ts` + `scripts/measure-hero.ts` + `scripts/shoot-sizes.ts`.

@@ -28,7 +28,7 @@ export function MobileMenu({ active }: { active: string }) {
       <button
         type="button"
         onClick={open}
-        className="btn btn-ghost glass lg:hidden"
+        className="btn btn-ghost glass glass-live lg:hidden"
         aria-haspopup="dialog"
         aria-controls="mobile-menu"
       >

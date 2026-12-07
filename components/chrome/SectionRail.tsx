@@ -4,16 +4,18 @@ import { sections } from "@/content/profile";
 import { useActiveSection } from "@/lib/active-section";
 import { scrollToId } from "@/lib/scroll";
 
-/** Right-edge rail (≥ 1280px): one tick per section, spec name on hover/focus, green tick once passed. */
+/** Right-edge rail (only when the gutter is ≥ 56px wide): one tick per section, spec name on hover/focus, green tick once passed. */
 export function SectionRail() {
   const { active, passed, finished } = useActiveSection();
+  // Full-bleed sections (the Journey stage, the Projects rail) run under the gutter: the rail steps aside there.
+  const aside = active === "journey" || active === "projects";
 
   return (
     <nav
       aria-label="Sections"
-      data-hidden={active === "journey" ? "true" : "false"}
-      inert={active === "journey"}
-      className="section-rail fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 transition-opacity duration-300 xl:block"
+      data-hidden={aside ? "true" : "false"}
+      inert={aside}
+      className="section-rail fixed top-1/2 right-4 z-30 gutter-chrome -translate-y-1/2 transition-opacity duration-300"
     >
       <ol className="flex flex-col items-end gap-1">
         {sections.map((s) => {

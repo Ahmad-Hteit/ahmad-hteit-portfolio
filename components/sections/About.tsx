@@ -7,7 +7,7 @@ import { Reveal } from "./Reveal";
 export function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="pt-32 md:pt-44">
-      <div className="page">
+      <div className="page @container">
         <Reveal>
           <p className="spec-label">about.spec.ts</p>
           <h2 id="about-title" className="section-title mt-2">

@@ -23,13 +23,23 @@ function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Scroll to an element id (or "top"). Uses Lenis when it runs, native scrolling otherwise. Moves focus for keyboard users. */
+const expoOut = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+
+/** Height of the fixed header, so anchor jumps land below it. */
+function navOffset() {
+  return document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+}
+
+/**
+ * Scroll to an element id (or "top"): lenis.scrollTo with the nav height as offset and an expo-out ease when Lenis
+ * runs, native scrolling otherwise. Moves focus for keyboard users.
+ */
 export function scrollToId(id: string, opts: { focus?: boolean; offset?: number } = {}) {
   const target = id === "top" ? document.body : document.getElementById(id);
   if (!target) return;
-  const offset = opts.offset ?? 0;
+  const offset = opts.offset ?? -navOffset();
   if (instance) {
-    instance.scrollTo(id === "top" ? 0 : target, { offset, duration: 1.2 });
+    instance.scrollTo(id === "top" ? 0 : target, { offset, duration: 1.2, easing: expoOut });
   } else {
     const y = id === "top" ? 0 : target.getBoundingClientRect().top + window.scrollY + offset;
     window.scrollTo({ top: y, behavior: reducedMotion() ? "auto" : "smooth" });

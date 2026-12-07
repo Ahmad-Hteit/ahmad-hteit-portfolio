@@ -39,6 +39,8 @@ export function Projects() {
           scrollTrigger: {
             trigger: pin,
             pin: true,
+            anticipatePin: 1,
+            fastScrollEnd: true,
             start: "top top",
             end: () => `+=${distance()}`,
             scrub: 0.8,
@@ -82,7 +84,7 @@ export function Projects() {
   return (
     <section ref={root} id="projects" aria-labelledby="projects-title" className="pt-32 md:pt-44">
       <div data-pin className="flex flex-col justify-center lg:min-h-[100svh] lg:py-16">
-        <div className="page flex flex-wrap items-end justify-between gap-4">
+        <div className="page @container flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="spec-label">projects.spec.ts</p>
             <h2 id="projects-title" className="section-title mt-2">
@@ -101,12 +103,12 @@ export function Projects() {
           data-viewport
           // scroll-padding matches the track padding, so the first snap point is scrollLeft 0: no snap-scroll on load
           // (a load-time scroll would stop Chrome from recording LCP).
-          className="no-scrollbar relative mt-8 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overscroll-x-contain scroll-smooth md:scroll-pl-6 lg:scroll-pl-[max(24px,calc((100vw-1320px)/2+24px))]"
+          className="no-scrollbar relative mt-8 snap-x snap-mandatory scroll-pl-4 overflow-x-auto overscroll-x-contain scroll-smooth md:scroll-pl-6 lg:scroll-pl-[max(24px,calc((100%-1320px)/2+24px))]"
           tabIndex={0}
           role="region"
           aria-label="Featured projects, scroll sideways"
         >
-          <ul data-track className="flex w-max gap-4 px-4 pb-2 md:gap-6 md:px-6 lg:px-[max(24px,calc((100vw-1320px)/2+24px))]">
+          <ul data-track className="flex w-max gap-4 px-4 pb-2 md:gap-6 md:px-6 lg:px-[max(24px,calc((100%-1320px)/2+24px))]">
             {projects.map((p, i) => (
               <ProjectCard key={p.slug} project={p} index={i} onOpen={(origin, trigger) => setActive({ project: p, origin, trigger })} />
             ))}

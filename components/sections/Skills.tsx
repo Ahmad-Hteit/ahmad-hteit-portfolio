@@ -18,7 +18,7 @@ export function Skills() {
 
   return (
     <section id="skills" aria-labelledby="skills-title" className="pt-32 md:pt-44">
-      <div className="page">
+      <div className="page @container">
         <Reveal>
           <p className="spec-label">skills.spec.ts</p>
           <h2 id="skills-title" className="section-title mt-2">

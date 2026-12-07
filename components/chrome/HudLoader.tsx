@@ -3,12 +3,16 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useMediaQuery } from "@/lib/use-reduced-motion";
+import { GUTTER_QUERY } from "@/lib/site";
 
 const Hud = dynamic(() => import("./Hud").then((m) => m.Hud), { ssr: false });
 
-/** The HUD is decorative and desktop-only (≥ 1280px): it mounts client-side after idle, never on phones. */
+/**
+ * The HUD is decorative and lives in the side gutters, so it only mounts when they are at least 56px wide
+ * (lib/site.ts GUTTER_QUERY): client-side, after idle, never on phones or 1280–1400px laptops.
+ */
 export function HudLoader({ commit }: { commit: string }) {
-  const wide = useMediaQuery("(min-width: 1280px)", false);
+  const wide = useMediaQuery(GUTTER_QUERY, false);
   const [idle, setIdle] = useState(false);
   useEffect(() => {
     if (!wide) return;

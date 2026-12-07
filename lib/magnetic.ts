@@ -1,49 +1,80 @@
 "use client";
 
+import { gsap } from "@/lib/gsap";
+import { installPointer, layout, onFrame, onRead, pointer } from "@/lib/frame";
+
 const MAX = 6;
+
+type Pull = { x: gsap.QuickToFunc; y: gsap.QuickToFunc };
 
 /**
  * Magnetic buttons (fine pointer, motion allowed): every .btn leans toward the pointer by up to 6px while hovered.
- * Writes --pull-x/--pull-y, which .btn turns into `translate` with a soft transition.
+ * Reads the shared pointer once per shared tick; the offset goes through gsap.quickTo (one reusable tween per axis
+ * per button, never a new tween per move). The rect is measured in the tick's read phase on enter and on
+ * scroll/resize, without the pull.
  */
 export function initMagnetic(): () => void {
+  installPointer();
+  const pulls = new WeakMap<HTMLElement, Pull>();
+  const pullFor = (btn: HTMLElement) => {
+    let p = pulls.get(btn);
+    if (!p) {
+      p = {
+        x: gsap.quickTo(btn, "x", { duration: 0.32, ease: "power3.out" }),
+        y: gsap.quickTo(btn, "y", { duration: 0.32, ease: "power3.out" }),
+      };
+      pulls.set(btn, p);
+    }
+    return p;
+  };
+
   let current: HTMLElement | null = null;
-  let raf = 0;
-  let ev: PointerEvent | null = null;
+  let centre: { x: number; y: number; hw: number; hh: number } | null = null;
+  let measuredFor: HTMLElement | null = null;
+  let seen = -1;
+  let epoch = -1;
+
   const release = () => {
-    current?.style.removeProperty("--pull-x");
-    current?.style.removeProperty("--pull-y");
+    if (!current) return;
+    const p = pullFor(current);
+    p.x(0);
+    p.y(0);
     current = null;
   };
-  const paint = () => {
-    raf = 0;
-    if (!ev) return;
-    const btn = (ev.target as Element | null)?.closest?.<HTMLElement>(".btn") ?? null;
-    if (btn !== current) release();
-    if (!btn) return;
-    current = btn;
+
+  const stopRead = onRead(() => {
+    if (!current || (measuredFor === current && epoch === layout.epoch)) return;
+    measuredFor = current;
+    epoch = layout.epoch;
     // Measure without the current pull so the button doesn't chase itself.
-    const b = btn.getBoundingClientRect();
-    const px = parseFloat(btn.style.getPropertyValue("--pull-x")) || 0;
-    const py = parseFloat(btn.style.getPropertyValue("--pull-y")) || 0;
-    const cx = b.left - px + b.width / 2;
-    const cy = b.top - py + b.height / 2;
-    const dx = Math.max(-1, Math.min(1, (ev.clientX - cx) / (b.width / 2)));
-    const dy = Math.max(-1, Math.min(1, (ev.clientY - cy) / (b.height / 2)));
-    btn.style.setProperty("--pull-x", `${(dx * MAX).toFixed(2)}px`);
-    btn.style.setProperty("--pull-y", `${(dy * MAX * 0.6).toFixed(2)}px`);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (e.pointerType !== "mouse") return;
-    ev = e;
-    if (!raf) raf = requestAnimationFrame(paint);
-  };
-  window.addEventListener("pointermove", onMove, { passive: true });
-  document.addEventListener("pointerleave", release);
+    const b = current.getBoundingClientRect();
+    const px = Number(gsap.getProperty(current, "x")) || 0;
+    const py = Number(gsap.getProperty(current, "y")) || 0;
+    centre = { x: b.left - px + b.width / 2, y: b.top - py + b.height / 2, hw: b.width / 2, hh: b.height / 2 };
+    seen = -1;
+  });
+
+  const stop = onFrame(() => {
+    if (pointer.version === seen) return;
+    seen = pointer.version;
+    const btn = pointer.inside ? (pointer.target?.closest?.<HTMLElement>(".btn") ?? null) : null;
+    if (btn !== current) {
+      release();
+      current = btn;
+      centre = null;
+      measuredFor = null;
+    }
+    if (!btn || !centre || measuredFor !== btn) return;
+    const dx = Math.max(-1, Math.min(1, (pointer.x - centre.x) / centre.hw));
+    const dy = Math.max(-1, Math.min(1, (pointer.y - centre.y) / centre.hh));
+    const p = pullFor(btn);
+    p.x(dx * MAX);
+    p.y(dy * MAX * 0.6);
+  });
+
   return () => {
-    cancelAnimationFrame(raf);
+    stop();
+    stopRead();
     release();
-    window.removeEventListener("pointermove", onMove);
-    document.removeEventListener("pointerleave", release);
   };
 }

@@ -19,7 +19,7 @@ function StepGlyphs() {
 export function Journey() {
   return (
     <section id="journey" aria-labelledby="journey-title" className="relative pt-24 md:pt-36">
-      <div className="page">
+      <div className="page @container">
         <p className="spec-label">journey.spec.ts</p>
         <h2 id="journey-title" className="section-title mt-2">
           How I test a product
@@ -35,7 +35,7 @@ export function Journey() {
           <article key={s.id} className="station" data-station={i} aria-labelledby={`station-${s.id}`}>
             <div className="station-text">
               <p className="font-display text-sm text-mist">{s.spec}.ts</p>
-              <h3 id={`station-${s.id}`} className="mt-2 font-display text-[clamp(22px,2.6vw,32px)] leading-tight font-semibold tracking-tight">
+              <h3 id={`station-${s.id}`} className="mt-2 font-display text-[clamp(22px,2.7cqi,32px)] leading-tight font-semibold tracking-tight">
                 {s.title}
               </h3>
               <p className="prose-measure mt-3 text-base text-mist md:text-lg">{s.caption}</p>

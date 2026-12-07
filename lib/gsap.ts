@@ -13,8 +13,10 @@ import { useGSAP } from "@gsap/react";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(useGSAP, ScrollTrigger, ScrambleTextPlugin, DrawSVGPlugin);
-  ScrollTrigger.config({ ignoreMobileResize: true });
+  ScrollTrigger.config({ ignoreMobileResize: true, limitCallbacks: true });
   gsap.defaults({ ease: "expo.out", duration: 0.8 });
+  // One real-time clock from the first frame (Lenis needs it anyway): a slow frame never stretches an animation.
+  gsap.ticker.lagSmoothing(0);
 }
 
 export const prefersReduced = "(prefers-reduced-motion: reduce)";

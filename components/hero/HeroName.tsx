@@ -2,13 +2,17 @@
 
 import { useRef } from "react";
 import { profile } from "@/content/profile";
-import { gsap, motionOk, useGSAP } from "@/lib/gsap";
+import { gsap, motionOk, prefersReduced, useGSAP } from "@/lib/gsap";
 import { whenBootDone } from "@/lib/boot";
 
 /**
- * The page's single load moment: wdth 75 → 112.5 (0.9s), then "Hteit" resolves with ScrambleText (0.6s),
- * then the hand-drawn underline draws (0.8s) and the Caveat note lands.
+ * The page's single load moment: wdth 75 → 112.5 (0.9s, expo.out: never overshoots), then "Hteit" resolves with
+ * ScrambleText (0.6s, A–Z and 0–9 only, each letter in a fixed-width box so the line never widens), then the
+ * hand-drawn underline draws (0.8s) and the Caveat note lands. When it ends (or at once under reduced motion, after
+ * fonts load) #hero gets data-hero-ready, which layout tests wait for.
  */
+const markReady = (el: Element | null) =>
+  void document.fonts.ready.then(() => el?.closest("#hero")?.setAttribute("data-hero-ready", ""));
 export function HeroName() {
   const root = useRef<HTMLDivElement>(null);
 
@@ -24,7 +28,7 @@ export function HeroName() {
         gsap.set(path, { drawSVG: "0%", opacity: 1 });
         gsap.set(note, { opacity: 0, y: 8 });
 
-        const tl = gsap.timeline({ paused: true });
+        const tl = gsap.timeline({ paused: true, onComplete: () => markReady(root.current) });
         tl.fromTo(name, { "--wdth": 75 }, { "--wdth": 112.5, duration: 0.9, ease: "expo.out" });
         // "Hteit" resolves one letter at a time (0.6s). It stays a single text node during the width animation
         // (no per-letter boxes to shift), is split into fixed-width letters only for the scramble, then restored.
@@ -67,18 +71,20 @@ export function HeroName() {
 
         const off = whenBootDone(() => tl.play());
         return () => {
+          root.current?.closest("#hero")?.removeAttribute("data-hero-ready");
           off();
           tl.kill();
           sub?.kill();
           last.textContent = word;
         };
       });
+      mm.add(prefersReduced, () => markReady(root.current));
     },
     { scope: root },
   );
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="hero-name-box relative">
       <h1 id="hero-title" className="hero-name text-chalk" translate="no">
         <span className="sr-only">{profile.name}</span>
         <span aria-hidden className="block">
@@ -88,8 +94,8 @@ export function HeroName() {
           {profile.lastName}
         </span>
       </h1>
-      <div className="relative mt-1 flex w-full max-w-[min(100%,40rem)] flex-col items-end md:mt-2" aria-hidden={false}>
-        <svg viewBox="0 0 460 44" className="h-auto w-[78%] max-w-[28rem] text-run" aria-hidden focusable="false">
+      <div className="relative mt-1 flex w-full flex-col items-end md:mt-2">
+        <svg viewBox="0 0 460 44" className="hero-annot-svg h-auto text-run" aria-hidden focusable="false">
           <path
             data-annot-path
             className="annot-path"
@@ -102,7 +108,7 @@ export function HeroName() {
         </svg>
         <p
           data-annot-note
-          className="annot-note -mt-1 mr-2 origin-right -rotate-[4deg] font-hand text-[26px] leading-none text-run md:text-[32px]"
+          className="annot-note hero-note -mt-1 mr-2 origin-right -rotate-[4deg] font-hand leading-none text-run"
         >
           {profile.annotation}
         </p>

@@ -6,7 +6,9 @@ test("no console errors @boot", async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;
 
   page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
+    // Firefox reports GitHub refusing its own cookies on the footer's CI badge image: a browser privacy notice about
+    // a third-party response, not an error in this page.
+    if (msg.type() === "error" && !/Cookie “.+” has been rejected because it is in a cross-site context/.test(msg.text())) errors.push(msg.text());
   });
   page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
   page.on("requestfailed", (req) => {

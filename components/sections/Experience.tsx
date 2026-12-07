@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { profile, type Experience as Job } from "@/content/profile";
-import { gsap, loadFlip, motionOk, ScrollTrigger, useGSAP, type FlipPlugin } from "@/lib/gsap";
+import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
 import { getLenis } from "@/lib/scroll";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -18,42 +18,62 @@ const entries: Job[] = [
  * The timeline drawn like `git log --graph`: jobs on the main line, newest first; TwoWayTech on a parallel
  * branch line. Lines draw as you scroll (DrawSVG, scrubbed); commit nodes pop in when reached.
  * Each entry is one InteractiveCard: hover/focus lights it (and its node + graph segment); opening grows the whole
- * card as one shape to the full column width (GSAP Flip), then the details fade in. One open at a time; Esc, the
- * close button or the header collapses it. ScrollTrigger refreshes once each animation ends.
+ * card as one shape to the full column width, then the details fade in. One open at a time; Esc, the close button
+ * or the header collapses it. ScrollTrigger refreshes once each animation ends.
+ *
+ * Update 3: transform + clip-path only (no animated width/height, so no text reflow per frame). Closing folds the
+ * open card down to its header with a clip, then the new layout commits; every card then glides from its old
+ * position (translate) and a newly opened card grows from its old box to its new one (clip-path inset).
  */
+const FOLD = "inset(0px 0px 0px 0px round 20px)";
 export function Experience() {
   const root = useRef<HTMLElement>(null);
   const [open, setOpen] = useState<string | null>(null);
   const reduced = useReducedMotion();
-  const flipState = useRef<ReturnType<typeof FlipPlugin.getState> | null>(null);
-  const flipRef = useRef<typeof FlipPlugin | null>(null);
+  const before = useRef<Map<HTMLElement, DOMRect> | null>(null);
   const opened = useRef<string | null>(null);
+  const current = useRef<string | null>(null);
   const toggled = useRef(false);
+  const folding = useRef<gsap.core.Timeline | null>(null);
 
   const fx = useFxReady();
 
-  // Load Flip once the visitor starts interacting; until then (or under reduced motion) entries open instantly.
-  useEffect(() => {
-    if (!fx || reduced) return;
-    let live = true;
-    loadFlip().then((F) => {
-      if (live) flipRef.current = F;
-    });
-    return () => {
-      live = false;
-    };
-  }, [fx, reduced]);
-
   const toggle = useCallback(
     (id: string | null) => {
-      const cards = root.current?.querySelectorAll("[data-card]");
-      const F = flipRef.current;
-      flipState.current = F && !reduced && cards?.length ? F.getState(cards) : null;
-      opened.current = id;
-      toggled.current = true;
-      setOpen(id);
+      const el = root.current;
+      if (!el) return;
+      const animate = fx && !reduced;
+      const commit = () => {
+        folding.current = null;
+        const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-card]"));
+        before.current = animate ? new Map(cards.map((c) => [c, c.getBoundingClientRect()])) : null;
+        opened.current = id;
+        current.current = id;
+        toggled.current = true;
+        setOpen(id);
+      };
+      folding.current?.kill();
+      const prev = current.current;
+      const card = prev ? el.querySelector<HTMLElement>(`[data-card="${prev}"]`) : null;
+      if (!animate || !card) return commit();
+      // Fold the open card down to its header first: details out, clip to the collapsed box.
+      const head = card.querySelector<HTMLElement>("button")!;
+      const li = card.parentElement!;
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      const column = li.clientWidth - parseFloat(getComputedStyle(li).paddingLeft);
+      const foldedW = window.matchMedia("(min-width: 1024px)").matches ? column * 0.88 : w;
+      folding.current = gsap
+        .timeline({ onComplete: commit })
+        .to(card.querySelectorAll("[data-detail]"), { opacity: 0, y: 6, duration: 0.16, ease: "power2.in" })
+        .fromTo(
+          card,
+          { clipPath: FOLD },
+          { clipPath: `inset(0px ${Math.max(0, w - foldedW).toFixed(1)}px ${Math.max(0, h - head.offsetHeight).toFixed(1)}px 0px round 20px)`, duration: 0.32, ease: "expo.inOut" },
+          0.06,
+        );
     },
-    [reduced],
+    [fx, reduced],
   );
 
   // After React commits the new open/closed layout: grow/shrink every card from its old box, then reveal details.
@@ -61,10 +81,13 @@ export function Experience() {
     // Only after a visitor opens or closes an entry (never on mount: a refresh there costs a full layout pass).
     if (!toggled.current) return;
     toggled.current = false;
-    const state = flipState.current;
-    flipState.current = null;
+    const prev = before.current;
+    before.current = null;
     const id = opened.current;
     const card = id ? root.current?.querySelector<HTMLElement>(`[data-card="${id}"]`) : null;
+    const cards = Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card]") ?? []);
+    // The folded card now has its collapsed layout, so its clip can go.
+    gsap.set(cards, { clearProps: "clipPath" });
     const finish = () => {
       ScrollTrigger.refresh();
       if (!card) return;
@@ -75,15 +98,33 @@ export function Experience() {
         else window.scrollTo({ top: b.top + window.scrollY - 110, behavior: reduced ? "auto" : "smooth" });
       }
     };
-    if (!state) {
+    if (!prev) {
       finish();
       return;
     }
     const details = card?.querySelectorAll("[data-detail]");
     if (details?.length) gsap.set(details, { opacity: 0, y: 10 });
-    const tl = gsap.timeline({ onComplete: finish });
-    tl.add(flipRef.current!.from(state, { targets: root.current!.querySelectorAll("[data-card]"), duration: 0.55, ease: "expo.inOut", scale: false, simple: true }));
-    if (details?.length) tl.to(details, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.05 }, ">-0.12");
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(cards, { clearProps: "transform,clipPath" });
+        finish();
+      },
+    });
+    const ease = "expo.inOut";
+    for (const c of cards) {
+      const a = prev.get(c);
+      if (!a) continue;
+      const b = c.getBoundingClientRect();
+      const dy = a.top - b.top;
+      if (c === card) {
+        // Grow from the old box to the new one, starting where it was.
+        const clip = `inset(0px ${Math.max(0, b.width - a.width).toFixed(1)}px ${Math.max(0, b.height - a.height).toFixed(1)}px 0px round 20px)`;
+        tl.fromTo(c, { y: dy, clipPath: clip }, { y: 0, clipPath: FOLD, duration: 0.55, ease }, 0);
+      } else if (Math.abs(dy) > 0.5) {
+        tl.fromTo(c, { y: dy }, { y: 0, duration: 0.55, ease }, 0);
+      }
+    }
+    if (details?.length) tl.to(details, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out", stagger: 0.05 }, 0.43);
     return () => {
       tl.kill();
     };
@@ -138,7 +179,7 @@ export function Experience() {
 
   return (
     <section ref={root} id="experience" aria-labelledby="experience-title" className="pt-32 md:pt-44">
-      <div className="page">
+      <div className="page @container">
         <p className="spec-label">experience.spec.ts</p>
         <h2 id="experience-title" className="section-title mt-2">
           Where I&apos;ve worked
@@ -196,7 +237,7 @@ export function Experience() {
                       className="relative z-[1] grid w-full grid-cols-1 gap-x-6 gap-y-1 rounded-[20px] p-4 text-left md:grid-cols-[1fr_auto] md:p-6"
                     >
                       <span>
-                        <span className="block font-display text-[clamp(18px,2vw,22px)] font-semibold tracking-tight text-chalk">
+                        <span className="block font-display text-[clamp(18px,2.1cqi,22px)] font-semibold tracking-tight text-chalk">
                           {e.company}
                           {branch && (
                             <>

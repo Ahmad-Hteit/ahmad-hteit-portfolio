@@ -5,7 +5,7 @@ import { scrollToId } from "@/lib/scroll";
 
 export function HeroActions() {
   return (
-    <div className="mt-8 flex flex-wrap gap-3">
+    <div className="hero-actions flex flex-wrap gap-3">
       <a
         href="#journey"
         className="btn btn-run run-accent"

@@ -28,7 +28,10 @@
  *
  * Changes from the original: TypeScript class, WebGL2 only, transparent output, no bloom/sunrays/GUI,
  * amber and ember dye at low intensity, splats only on pointer move, the loop sleeps when idle or hidden.
+ * Update 3: steps on the shared GSAP ticker (no own requestAnimationFrame), dt clamped to 1/30 s, and pauses 2 s
+ * after the pointer stops moving or as soon as the tab is hidden.
  */
+import { gsap } from "@/lib/gsap";
 
 type FBO = {
   texture: WebGLTexture;
@@ -57,13 +60,16 @@ const config = {
   DENSITY_DISSIPATION: 2.8,
   VELOCITY_DISSIPATION: 1.4,
   PRESSURE: 0.8,
-  PRESSURE_ITERATIONS: 16,
+  /* Update 3: 8 (was 16). At this trail's low intensity the difference isn't visible, and the pressure solve is most
+     of the per-frame draw calls. Drops to 4 while frames run slow (see `iterations`). */
+  PRESSURE_ITERATIONS: 8,
+  PRESSURE_ITERATIONS_SLOW: 4,
   CURL: 18,
   SPLAT_RADIUS: 0.3,
   SPLAT_FORCE: 4200,
   INTENSITY: 0.06,
   MAX_DPR: 1.5,
-  IDLE_MS: 4000,
+  IDLE_MS: 2000,
 };
 
 const baseVertex = `#version 300 es
@@ -266,8 +272,6 @@ export class FluidTrail {
   private curl!: FBO;
   private pressure!: DoubleFBO;
   private programs: Record<string, Program>;
-  private raf = 0;
-  private last = 0;
   private lastMove = 0;
   private pointer = { x: 0, y: 0, px: 0, py: 0, dx: 0, dy: 0, moved: false, init: false, color: emberColor() };
   private colorTimer = 0;
@@ -308,7 +312,16 @@ export class FluidTrail {
     }
   }
 
+  /** Pressure iterations: fewer while the frame budget is tight (moving average of frame time > 22 ms). */
+  private iterations = config.PRESSURE_ITERATIONS;
+  private avgFrame = 16.7;
+
+  /** Canvas size is read only after a resize (no layout read on a normal frame). */
+  private sizeDirty = true;
+  private onResize = () => void (this.sizeDirty = true);
+
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, formats: { rgba: Format; rg: Format; r: Format }) {
+    window.addEventListener("resize", this.onResize, { passive: true });
     this.canvas = canvas;
     this.gl = gl;
     this.formats = formats;
@@ -475,20 +488,28 @@ export class FluidTrail {
   start() {
     if (this.running || this.disposed || document.hidden) return;
     this.running = true;
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
+    gsap.ticker.add(this.frame);
   }
 
   stop() {
     this.running = false;
-    cancelAnimationFrame(this.raf);
+    gsap.ticker.remove(this.frame);
   }
 
-  private frame = (now: number) => {
+  private frame = (_time: number, deltaMs: number) => {
     if (!this.running) return;
-    const dt = Math.min((now - this.last) / 1000, 0.016666);
-    this.last = now;
-    if (this.resize()) this.initFramebuffers();
+    if (document.hidden) {
+      this.stop();
+      return;
+    }
+    const now = performance.now();
+    const dt = Math.min(deltaMs / 1000, 1 / 30);
+    this.avgFrame += (Math.min(deltaMs, 100) - this.avgFrame) * 0.05;
+    this.iterations = this.avgFrame > 22 ? config.PRESSURE_ITERATIONS_SLOW : config.PRESSURE_ITERATIONS;
+    if (this.sizeDirty) {
+      this.sizeDirty = false;
+      if (this.resize()) this.initFramebuffers();
+    }
     this.colorTimer += dt * 4;
     if (this.colorTimer >= 1) {
       this.colorTimer = 0;
@@ -508,9 +529,7 @@ export class FluidTrail {
     // Sleep once the dye has had time to fade after the last movement.
     if (now - this.lastMove > config.IDLE_MS) {
       this.stop();
-      return;
     }
-    this.raf = requestAnimationFrame(this.frame);
   };
 
   private splat(x: number, y: number, dx: number, dy: number, color: RGB) {
@@ -567,7 +586,7 @@ export class FluidTrail {
     pressure.bind();
     gl.uniform2f(pressure.uniforms.texelSize, v.texelSizeX, v.texelSizeY);
     gl.uniform1i(pressure.uniforms.uDivergence, this.divergence.attach(0));
-    for (let i = 0; i < config.PRESSURE_ITERATIONS; i++) {
+    for (let i = 0; i < this.iterations; i++) {
       gl.uniform1i(pressure.uniforms.uPressure, this.pressure.read.attach(1));
       this.blit(this.pressure.write);
       this.pressure.swap();
@@ -615,6 +634,7 @@ export class FluidTrail {
   dispose() {
     this.disposed = true;
     this.stop();
+    window.removeEventListener("resize", this.onResize);
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

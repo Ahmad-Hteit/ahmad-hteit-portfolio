@@ -14,13 +14,22 @@ test("scrolling through the Journey runs 1/5 to 5 passed", async ({ page }) => {
   }
 
   const hud = page.locator(".journey-hud");
-  // Scroll to the stage's start.
-  await page.evaluate(() => {
-    const stage = document.querySelector(".journey-stage")!.parentElement!;
-    window.scrollTo(0, stage.getBoundingClientRect().top + window.scrollY + 2);
-  });
+  // Scroll to the stage's start. Under load a smooth scroll or snap still in flight can carry the stage on, so the
+  // position is re-applied until the HUD settles on the first station.
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => {
+          const stage = document.querySelector(".journey-stage")!.parentElement!;
+          window.scrollTo(0, stage.getBoundingClientRect().top + window.scrollY + 2);
+        });
+        await page.waitForTimeout(400);
+        return hud.textContent();
+      },
+      { timeout: 15_000 },
+    )
+    .toContain("1/5");
   await expect(hud).toBeVisible();
-  await expect(hud).toContainText("1/5");
   await expect(hud).toContainText("web.spec.ts");
 
   // Scroll step by step to the end of the pin; the HUD should advance and finish green.

@@ -20,11 +20,18 @@ const rectOf = (el: Element) => {
   const b = el.getBoundingClientRect();
   return { left: b.left, top: b.top, width: b.width, height: b.height };
 };
+type Rect = ReturnType<typeof rectOf>;
+
+/** clip-path that shows only `from` inside a shape laid out at `box` (both in viewport coordinates). */
+const clipTo = (from: Rect, box: Rect, radius: number) =>
+  `inset(${(from.top - box.top).toFixed(1)}px ${(box.left + box.width - from.left - from.width).toFixed(1)}px ${(box.top + box.height - from.top - from.height).toFixed(1)}px ${(from.left - box.left).toFixed(1)}px round ${radius}px)`;
+const OPEN_CLIP = "inset(0px 0px 0px 0px round 24px)";
 
 /**
  * Project detail panel: a real modal <dialog> (focus trapped, Esc closes, inert page) rendered in a portal.
- * The glass shape morphs from the card's exact box to a centred min(1100px, 92vw) × 80vh panel, then the content
- * fades and staggers in; closing reverses it back into the card. Lenis stops while it is open; focus returns to
+ * The glass shape grows from the card's exact box to a centred min(1100px, 92%) × 80dvh panel, then the content
+ * fades and staggers in; closing reverses it back into the card. The shape is laid out once at the panel's size and
+ * the morph is a clip-path inset (Update 3: no animated left/top/width/height). Lenis stops while it is open; focus returns to
  * the card. Reduced motion: instant.
  */
 export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
@@ -46,11 +53,11 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
       onClose();
     };
     if (reduced || !d || !s || !pn) return done();
-    const to = rectOf(origin);
+    const to = clipTo(rectOf(origin), rectOf(s), 28);
     gsap
       .timeline({ onComplete: done })
       .to(pn.querySelectorAll("[data-reveal]"), { opacity: 0, y: 6, duration: 0.18, ease: "power2.in" })
-      .to(s, { ...to, borderRadius: 28, duration: 0.5, ease: "expo.inOut" }, ">-0.05")
+      .fromTo(s, { clipPath: OPEN_CLIP }, { clipPath: to, duration: 0.5, ease: "expo.inOut" }, ">-0.05")
       .to(d, { "--scrim": 0, duration: 0.4, ease: "power2.out" }, "<0.1")
       .to(s, { opacity: 0, duration: 0.12 }, ">-0.08");
   };
@@ -63,18 +70,23 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
     const lenis = getLenis();
     lenis?.stop();
     const target = rectOf(pn);
+    gsap.set(s, { ...target, borderRadius: 24 });
     if (reduced) {
-      gsap.set(s, { ...target, borderRadius: 24 });
       gsap.set(d, { "--scrim": 1 });
       return () => lenis?.start();
     }
-    const from = rectOf(origin);
+    const from = clipTo(rectOf(origin), target, 28);
     const items = pn.querySelectorAll("[data-reveal]");
     gsap.set(items, { opacity: 0, y: 12 });
     const tl = gsap
       .timeline()
       .fromTo(d, { "--scrim": 0 }, { "--scrim": 1, duration: 0.45, ease: "power2.out" }, 0)
-      .fromTo(s, { ...from, borderRadius: 28 }, { ...target, borderRadius: 24, duration: 0.6, ease: "expo.inOut" }, 0)
+      .fromTo(
+        s,
+        { clipPath: from },
+        { clipPath: OPEN_CLIP, duration: 0.6, ease: "expo.inOut", onComplete: () => void gsap.set(s, { clearProps: "clipPath" }) },
+        0,
+      )
       .to(items, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out", stagger: 0.05 }, 0.42);
     return () => {
       tl.kill();

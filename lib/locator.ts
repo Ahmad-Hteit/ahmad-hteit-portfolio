@@ -58,7 +58,19 @@ function shorten(name: string, max = 34) {
 
 const q = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
 
+const cache = new WeakMap<Element, string>();
+
+/** Cached per element: names don't change while the pointer moves, and hovering stays cheap. */
 export function locatorFor(el: Element): string {
+  let hit = cache.get(el);
+  if (hit === undefined) {
+    hit = buildLocator(el);
+    cache.set(el, hit);
+  }
+  return hit;
+}
+
+function buildLocator(el: Element): string {
   const custom = el.getAttribute("data-cursor");
   if (custom && custom.startsWith("getBy")) return custom;
   const tag = el.tagName.toLowerCase();

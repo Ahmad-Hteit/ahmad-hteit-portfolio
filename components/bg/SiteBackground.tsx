@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFinePointer, useReducedMotion } from "@/lib/use-reduced-motion";
 import { useFxReady } from "@/lib/fx-ready";
+import { installPointer, onFrame, pointer } from "@/lib/frame";
 
 const LabField = dynamic(() => import("./LabField"), { ssr: false });
 
@@ -59,33 +60,27 @@ export function SiteBackground() {
   }, []);
 
   // Pointer spotlight (fine pointer, motion allowed): a 440px light that brightens the dots under it.
+  // Reads the shared pointer once per shared tick (lib/frame.ts).
   useEffect(() => {
     const el = spot.current;
     if (!fine || reduced || !el) return;
-    let raf = 0;
-    let x = -999;
-    let y = -999;
-    const paint = () => {
-      raf = 0;
-      el.style.transform = `translate3d(${x - 220}px, ${y - 220}px, 0)`;
+    installPointer();
+    let seen = -1;
+    let on = false;
+    return onFrame(() => {
+      if (pointer.version === seen) return;
+      seen = pointer.version;
+      if (on !== pointer.inside) {
+        on = pointer.inside;
+        el.style.opacity = on ? "1" : "0";
+      }
+      if (!on) return;
+      const x = pointer.x - 220;
+      const y = pointer.y - 220;
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       // Keep the spotlight's own dot grid aligned with the page grid underneath (28px pitch).
-      el.style.backgroundPosition = `center, ${-(x - 220) % 28}px ${-(y - 220) % 28}px`;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      x = e.clientX;
-      y = e.clientY;
-      el.style.opacity = "1";
-      if (!raf) raf = requestAnimationFrame(paint);
-    };
-    const onLeave = () => (el.style.opacity = "0");
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerleave", onLeave);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerleave", onLeave);
-    };
+      el.style.backgroundPosition = `center, ${-x % 28}px ${-y % 28}px`;
+    });
   }, [fine, reduced]);
 
   const gl = load && !failed && !reduced;

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 @theme {
   /* Palette (brief C5) */
@@ -39,6 +40,11 @@
   --radius-phone: 44px;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Hover motion tokens (Update 3): in 180ms, out 280ms, press 90ms to 0.98. */
+  --ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
+  --hover-in: 180ms;
+  --hover-out: 280ms;
+  --press: 90ms;
   --container-page: 1320px;
 }
 
@@ -47,11 +53,6 @@
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
-}
-@property --ring-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
 }
 
 @layer base {
@@ -103,20 +104,6 @@
     border-radius: 4px;
   }
 
-  /* Lenis recommended CSS */
-  html.lenis,
-  html.lenis body {
-    height: auto;
-  }
-  .lenis:not(.lenis-autoToggle).lenis-stopped {
-    overflow: clip;
-  }
-  .lenis [data-lenis-prevent] {
-    overscroll-behavior: contain;
-  }
-  .lenis.lenis-smooth iframe {
-    pointer-events: none;
-  }
 
   /* Hide the native cursor while the locator cursor is active, except where text is typed. */
   html.has-cursor,
@@ -166,26 +153,18 @@
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
-    transition:
-      background-color 0.2s,
-      color 0.2s,
-      border-color 0.2s,
-      transform 0.2s var(--ease-expo);
-  }
-  .btn:active {
-    scale: 0.97;
-  }
-  .btn {
     position: relative;
     isolation: isolate;
-    /* Magnetic pull writes --mx-pull/--my-pull (max 6px) on fine pointers; see lib/magnetic.ts. */
-    translate: var(--pull-x, 0) var(--pull-y, 0);
+    /* Magnetic pull (fine pointers) is a GSAP quickTo on x/y: lib/magnetic.ts. Hover-out timing by default. */
     transition:
-      background-color 0.2s,
-      color 0.2s,
-      border-color 0.2s,
-      scale 0.2s var(--ease-expo),
-      translate 0.35s var(--ease-expo);
+      background-color var(--hover-out) var(--ease-hover),
+      color var(--hover-out) var(--ease-hover),
+      border-color var(--hover-out) var(--ease-hover),
+      scale var(--hover-out) var(--ease-hover);
+  }
+  .btn:active {
+    scale: 0.98;
+    transition-duration: var(--press);
   }
   .btn-run {
     background: var(--color-run);
@@ -205,34 +184,67 @@
     translate: -120% 0;
     pointer-events: none;
   }
-  .btn-run:hover {
-    background: #ffc152;
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      transition-duration: var(--hover-in);
+    }
+    .btn-run:hover {
+      background: #ffc152;
+    }
+    .btn-run:hover::after {
+      translate: 120% 0;
+      transition: translate 0.7s var(--ease-expo);
+    }
+    .btn-ghost:hover {
+      border-color: var(--color-mist);
+      background: color-mix(in oklab, var(--color-panel) 60%, transparent);
+    }
   }
-  .btn-run:hover::after {
-    translate: 120% 0;
-    transition: translate 0.7s var(--ease-expo);
+  /* Touch: a brief pressed look instead of a hover state that would stick after the tap. */
+  @media (hover: none) {
+    .btn-run:active {
+      background: #ffc152;
+    }
+    .btn-ghost:active {
+      border-color: var(--color-mist);
+    }
   }
   .btn-ghost {
     border: 1px solid var(--color-line);
     color: var(--color-chalk);
     background: transparent;
   }
-  .btn-ghost:hover {
-    border-color: var(--color-mist);
-    background: color-mix(in oklab, var(--color-panel) 60%, transparent);
-  }
 
-  /* ── Shared glass recipe (Update 2): panel ~60%, 18px blur, 1px gradient border on the light diagonal
-     (ion rim top-right, amber key bottom-left), 1px inner top highlight, no drop shadows.
-     --lit (0..1) brightens the border toward --mx/--my (set by lib/interactive-card.ts). */
+  /* ── Shared glass recipe. 1px gradient border on the light diagonal (ion rim top-right, amber key bottom-left),
+     1px inner top highlight, no drop shadows. --lit (0..1) brightens the border toward --mx/--my
+     (lib/interactive-card.ts). --lit is an @property so it transitions; without @property support it just snaps.
+     Update 3 glass budget: a backdrop blur over the animated background re-blurs every frame, so real blur is kept
+     for the nav (.glass-live), the chat card, the open project dialog and the expanded experience card. Everything
+     else is "faux glass": a semi-opaque panel with a soft diagonal gradient and a faint baked-in grain, which reads
+     the same on the dark background at a fraction of the cost. */
   .glass {
     position: relative;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      linear-gradient(
+        200deg,
+        color-mix(in oklab, var(--color-panel) 78%, transparent),
+        color-mix(in oklab, var(--color-panel) 86%, transparent)
+      );
+    border: 0;
+    box-shadow: inset 0 1px 0 0 rgb(236 239 244 / 0.07);
+  }
+  .glass-live,
+  .glass.chat-card,
+  .glass.project-shape,
+  .glass[data-card][data-open="true"] {
     background: color-mix(in oklab, var(--color-panel) 60%, transparent);
     /* Through a variable: Lightning CSS otherwise emits only the -webkit- form, which Chrome ignores. */
     --glass-filter: blur(18px) saturate(1.15);
+    -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
-    border: 0;
-    box-shadow: inset 0 1px 0 0 rgb(236 239 244 / 0.07);
+    /* Safari can let a backdrop blur bleed past border-radius; isolating the surface keeps it inside. */
+    isolation: isolate;
   }
   .glass::before {
     content: "";
@@ -261,15 +273,49 @@
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
-    transition: --lit 0.35s ease;
+    transition: --lit var(--hover-out) var(--ease-hover);
   }
-  /* Surfaces that move every frame (Journey devices) keep the glass border and highlight but skip the blur. */
+  /* Containment (Update 3): cards keep their layout and paint to themselves (focus rings sit inside so paint
+     containment never clips them). Journey devices and the chat card get layout containment only: paint containment
+     on the 3D-transformed devices cost a 350 ms raster stall mid-Journey (measured), and the chat card's nudge bubble
+     sits outside its box. */
+  .ic {
+    contain: layout paint;
+  }
+  .station-device > * {
+    contain: layout;
+  }
+  .ic :focus-visible {
+    outline-offset: -3px;
+  }
+  .chat-card {
+    contain: layout;
+  }
+  /* Journey devices move every frame: they keep the border and highlight on their own opaque panel. */
   .glass.no-blur {
     --glass-filter: none;
+    /* Plain panel, as before Update 3: no faux-glass texture on layers that rescale every frame. */
+    background-image: none;
   }
   @media (pointer: coarse) {
-    .glass {
+    .glass-live,
+    .glass.chat-card,
+    .glass.project-shape {
       --glass-filter: blur(12px) saturate(1.1);
+    }
+  }
+  /* Reduced transparency: no blur anywhere, near-opaque panels. */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-live,
+    .glass.chat-card,
+    .glass.project-shape,
+    .glass[data-card][data-open="true"] {
+      --glass-filter: none;
+      background: color-mix(in oklab, var(--color-panel) 96%, transparent);
+    }
+    .project-scrim {
+      --scrim-filter: none;
     }
   }
 
@@ -296,6 +342,7 @@
     inset: 0;
     background: rgb(7 10 16 / calc(var(--scrim, 0) * 0.62));
     --scrim-filter: blur(calc(var(--scrim, 0) * 10px));
+    -webkit-backdrop-filter: var(--scrim-filter);
     backdrop-filter: var(--scrim-filter);
   }
   .glass.project-shape {
@@ -306,7 +353,7 @@
     position: fixed;
     left: 50%;
     top: 50%;
-    width: min(1100px, 92vw);
+    width: min(1100px, 92%);
     height: 80dvh;
     translate: -50% -50%;
   }
@@ -322,12 +369,18 @@
     position: relative;
     border-radius: 12px;
     transition:
-      background-color 0.3s,
-      translate 0.45s var(--ease-expo),
-      opacity 0.35s ease;
+      background-color var(--hover-out) var(--ease-hover),
+      translate var(--hover-out) var(--ease-hover),
+      opacity var(--hover-out) var(--ease-hover);
   }
-  .ic-lite:is(:hover, :focus-within, [data-open="true"]) {
+  .ic-lite:is(:focus-within, [data-open="true"]) {
     background-color: color-mix(in oklab, var(--color-panel) 55%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ic-lite:hover {
+      background-color: color-mix(in oklab, var(--color-panel) 55%, transparent);
+      transition-duration: var(--hover-in);
+    }
   }
 
   /* Opaque variant for surfaces that must hide what is behind them (full-screen sheets). */
@@ -350,7 +403,7 @@
   .section-title {
     font-family: var(--font-display);
     font-weight: 650;
-    font-size: clamp(28px, 4.2vw, 40px);
+    font-size: clamp(28px, 4.4cqi, 40px);
     line-height: 1.1;
     letter-spacing: -0.02em;
   }
@@ -377,23 +430,157 @@
     border: 0;
   }
 
-  /* Hero name: wdth starts narrow only when the load animation will run (html.motion-ok set inline). */
+  /* ── Hero layout (Update 3): sized from the space it lives in, never from the viewport.
+     The section is an inline-size container ("hero"); the grid stacks or splits on the hero's own width. Side by side
+     needs a text column of at least 460px: 460 + 40 gap + 380 chat + 2 × 24 page padding = 928px. */
+  .hero {
+    container: hero / inline-size;
+    padding-block: 96px 56px;
+  }
+  @media (min-width: 768px) {
+    .hero {
+      padding-top: 128px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero {
+      min-height: 100svh;
+      padding-bottom: 64px;
+    }
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+  .hero-grid > *,
+  .hero-side > * {
+    min-width: 0;
+  }
+  /* Stacked order: name, chat, lede + actions, "Currently building", meta. */
+  .hero-name-col {
+    order: 1;
+    /* The name is sized in cqi of its own column. */
+    container-type: inline-size;
+  }
+  .hero-side {
+    display: contents;
+  }
+  .hero-chat {
+    order: 2;
+  }
+  .hero-lede {
+    order: 3;
+  }
+  .hero-build {
+    order: 4;
+  }
+  .hero-meta {
+    order: 5;
+  }
+  .hero-name-gap {
+    margin-top: 24px;
+  }
+  .hero-role,
+  .hero-actions {
+    margin-top: 32px;
+  }
+  @media (min-width: 768px) {
+    .hero-name-gap {
+      margin-top: 32px;
+    }
+  }
+  @container hero (min-width: 928px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) clamp(380px, 43%, 540px);
+      column-gap: clamp(40px, 4cqi, 80px);
+      row-gap: 40px;
+    }
+    .hero-name-col {
+      grid-area: 1 / 1;
+    }
+    .hero-side {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      padding-top: 8px;
+    }
+    .hero-lede {
+      grid-area: 2 / 1;
+    }
+    .hero-meta {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+  }
+  .hero-note {
+    font-size: 26px;
+  }
+  @media (min-width: 768px) {
+    .hero-note {
+      font-size: 32px;
+    }
+  }
+  /* Short laptop screens (1280×720, 1366×657, 1440×789): tighter rhythm so the primary button stays above the fold.
+     The note shrinks a little so its rotated left end clears the role line. */
+  @media (min-width: 1024px) and (max-height: 820px) {
+    .hero {
+      padding-top: 96px;
+    }
+    .hero-name-gap {
+      margin-top: 16px;
+    }
+    .hero-note {
+      font-size: 26px;
+    }
+    .hero-role {
+      margin-top: 22px;
+    }
+    .hero-actions {
+      margin-top: 20px;
+    }
+    .hero-grid {
+      row-gap: 24px;
+    }
+  }
+
+  /* Hero name: wdth starts narrow only when the load animation will run (html.motion-ok set inline).
+     Martian Mono 800 at wdth 112.5 measures 0.715em per glyph with the tracking below (every glyph the same, measured
+     in Chromium), so a 5-letter line is 3.575em: 25cqi puts the widest line (end of the wdth animation; scramble
+     letters are A–Z/0–9 in fixed-width boxes) at 89% of its column, and 19svh keeps the whole hero above the fold on short screens. Stacked, it keeps the phone scale. */
+  .hero-name,
+  .hero-annot-svg {
+    font-size: clamp(52px, 9.5vw, 150px);
+    font-size: clamp(52px, min(18.5cqi, 19svh), 184px);
+  }
   .hero-name {
     font-family: var(--font-display);
     font-weight: 800;
-    font-size: clamp(56px, 17vw, 184px);
     line-height: 0.9;
     letter-spacing: -0.035em;
     --wdth: 112.5;
     font-variation-settings: "wdth" var(--wdth);
   }
-  @media (min-width: 768px) {
-    .hero-name {
-      font-size: clamp(64px, 12vw, 184px);
+  @container hero (min-width: 928px) {
+    .hero-name,
+    .hero-annot-svg {
+      font-size: clamp(52px, min(25cqi, 19svh), 184px);
     }
   }
   html.motion-ok .hero-name {
     --wdth: 75;
+  }
+  /* The name and its annotation share one box sized to the name, so the note follows the glyphs. */
+  .hero-name-box {
+    width: fit-content;
+    max-width: 100%;
+  }
+  /* The underline is sized in the name's em (78% of a 5-letter line), so it has a real intrinsic width. */
+  .hero-annot-svg {
+    width: min(2.79em, 28rem);
+    max-width: 100%;
   }
 
   .dot-grid {
@@ -558,11 +745,17 @@
   .chat-card[data-power="on"] .chat-ring {
     opacity: 0.6;
   }
-  .chat-card[data-power="on"]:hover .chat-ring,
   .chat-card[data-power="on"]:focus-within .chat-ring {
     opacity: 1;
     transition-delay: 0s;
-    transition-duration: 0.35s;
+    transition-duration: var(--hover-in);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chat-card[data-power="on"]:hover .chat-ring {
+      opacity: 1;
+      transition-delay: 0s;
+      transition-duration: var(--hover-in);
+    }
   }
   .chat-scan {
     position: absolute;
@@ -656,16 +849,25 @@
     font-size: 15px;
     background: color-mix(in oklab, var(--color-ink) 45%, transparent);
     transition:
-      border-color 0.25s,
-      background-color 0.25s,
-      color 0.25s;
+      border-color var(--hover-out) var(--ease-hover),
+      background-color var(--hover-out) var(--ease-hover),
+      color var(--hover-out) var(--ease-hover);
   }
-  .chat-chip:hover,
-  .chat-chip:focus-visible {
+  .chat-chip:focus-visible,
+  .chat-chip:active {
     border-color: color-mix(in oklab, var(--color-ion) 55%, var(--color-line));
     background:
       radial-gradient(120% 140% at 50% 130%, rgb(92 200 255 / 0.22), transparent 70%),
       color-mix(in oklab, var(--color-panel) 80%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .chat-chip:hover {
+      border-color: color-mix(in oklab, var(--color-ion) 55%, var(--color-line));
+      background:
+        radial-gradient(120% 140% at 50% 130%, rgb(92 200 255 / 0.22), transparent 70%),
+        color-mix(in oklab, var(--color-panel) 80%, transparent);
+      transition-duration: var(--hover-in);
+    }
   }
   .chat-input {
     border: 1px solid var(--color-line);
@@ -706,8 +908,8 @@
      --mx/--my/--lit; keyboard and touch get the same light from :focus-within. ── */
   .ic {
     transition:
-      translate 0.45s var(--ease-expo),
-      opacity 0.35s ease;
+      translate var(--hover-out) var(--ease-hover),
+      opacity var(--hover-out) var(--ease-hover);
   }
   .ic::after {
     content: "";
@@ -720,7 +922,7 @@
       color-mix(in oklab, var(--color-ion) calc(var(--lit) * 9%), transparent),
       transparent 70%
     );
-    transition: --lit 0.35s ease;
+    transition: --lit var(--hover-out) var(--ease-hover);
   }
   .ic:focus-within {
     --lit: 0.75;
@@ -728,6 +930,11 @@
   @media (hover: hover) and (pointer: fine) {
     .ic:hover {
       translate: 0 -3px;
+      transition-duration: var(--hover-in);
+    }
+    .ic:hover::after,
+    .ic[data-hot]::before {
+      transition-duration: var(--hover-in);
     }
     /* lib/interactive-card.ts marks the group and the card under the pointer (no :has(), cheaper restyles). */
     .ic-group[data-hot] .ic:not([data-hot]):not(:focus-within) {
@@ -773,7 +980,6 @@
   }
   .photo-card {
     transform-style: preserve-3d;
-    will-change: transform;
   }
   .photo-backlight {
     position: absolute;
@@ -971,9 +1177,13 @@
   .marquee-track {
     animation: marquee 60s linear infinite;
   }
-  .marquee:hover .marquee-track,
   .marquee:focus-within .marquee-track {
     animation-play-state: paused;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .marquee:hover .marquee-track {
+      animation-play-state: paused;
+    }
   }
   @keyframes marquee {
     to {
@@ -1019,16 +1229,10 @@
     }
   }
 
-  /* Cursor: scanner reticle that morphs into a Playwright-style element highlight. */
+  /* Cursor: a scanner reticle (fixed size, transform only) and a Playwright-style element highlight drawn as SVG
+     geometry (components/cursor/Cursor.tsx), so no CSS width, height or box-shadow animates per frame. */
   .cursor-ring {
-    border: 1px solid transparent;
-    border-radius: 9999px;
-    transition:
-      border-radius 0.2s,
-      background-color 0.2s,
-      border-color 0.2s,
-      opacity 0.2s,
-      box-shadow 0.3s;
+    transition: opacity 0.2s;
   }
   .reticle {
     position: absolute;
@@ -1073,45 +1277,32 @@
     border-radius: inherit;
     background: radial-gradient(closest-side, rgb(92 200 255 / 0.45), rgb(255 178 36 / 0.12) 60%, transparent);
   }
-  .cursor-ring[data-state="locate"] {
-    border-radius: 6px;
-    border-color: var(--color-run);
-    background: color-mix(in oklab, var(--color-run) 8%, transparent);
-    /* A glow, not a drop shadow: zero offset, light spilling evenly around the box. */
-    box-shadow: 0 0 16px 0 rgb(255 178 36 / 0.28);
-  }
-  .cursor-ring[data-state="locate"] .reticle {
+  .cursor-box-g {
     opacity: 0;
+    transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .cursor-scan {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: inherit;
+  .cursor-box-g[data-on="true"] {
+    opacity: 1;
+    transition-duration: 0.18s;
   }
-  .cursor-scan::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, transparent calc(100% - 2px), var(--color-ion) calc(100% - 2px));
+  .cursor-box-glow {
+    stroke: rgb(255 178 36 / 0.16);
+    stroke-width: 5;
+  }
+  .cursor-box-glow-wide {
+    stroke: rgb(255 178 36 / 0.07);
+    stroke-width: 12;
+  }
+  .cursor-box-fill {
+    fill: color-mix(in oklab, var(--color-run) 8%, transparent);
+  }
+  .cursor-box-line {
+    stroke: var(--color-run);
+    stroke-width: 1;
+  }
+  .cursor-box-scan {
+    fill: var(--color-ion);
     opacity: 0;
-    transform: translateY(-100%);
-  }
-  .cursor-ring.scan[data-state="locate"] .cursor-scan::before {
-    animation: box-scan 0.5s var(--ease-expo) 1;
-  }
-  @keyframes box-scan {
-    0% {
-      opacity: 1;
-      transform: translateY(-100%);
-    }
-    85% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(0);
-    }
   }
 
   /* Hero annotation waits for the name animation when motion is allowed. */
@@ -1148,6 +1339,8 @@
   /* ───────────── Journey ───────────── */
   .journey-stage {
     position: relative;
+    /* Station headings are sized in cqi of the stage (full width), not the viewport. */
+    container-type: inline-size;
   }
   .station-device {
     display: grid;
@@ -1231,7 +1424,6 @@
     align-self: start;
     position: relative;
     z-index: 2;
-    will-change: transform, opacity;
   }
   .journey[data-mode="stage"] .station-text .prose-measure {
     font-size: 15px;
@@ -1245,7 +1437,6 @@
     height: 100%;
     max-height: 100%;
     transform-style: preserve-3d;
-    will-change: transform, opacity;
   }
   .journey[data-mode="stage"] .station-device:has(> .aspect-\[9\/19\.5\]) {
     height: 100%;
@@ -1343,7 +1534,7 @@
       grid-template-areas: "text device";
       column-gap: 48px;
       /* Extra right padding keeps a clear gutter for the station dots. */
-      padding: 96px calc(max(24px, calc((100vw - 1320px) / 2 + 24px)) + 48px) 96px max(24px, calc((100vw - 1320px) / 2 + 24px));
+      padding: 96px calc(max(24px, calc((100% - 1320px) / 2 + 24px)) + 48px) 96px max(24px, calc((100% - 1320px) / 2 + 24px));
     }
     .journey[data-mode="stage"] .station-text {
       align-self: center;
@@ -1359,11 +1550,20 @@
       display: flex !important;
     }
     .journey[data-mode="stage"] .journey-hud {
-      left: max(24px, calc((100vw - 1320px) / 2 + 24px));
+      left: max(24px, calc((100% - 1320px) / 2 + 24px));
       bottom: 32px;
     }
     .journey[data-mode="stage"] .journey-dots {
-      right: max(8px, calc((100vw - 1320px) / 2 + 8px));
+      right: max(8px, calc((100% - 1320px) / 2 + 8px));
+    }
+  }
+  /* Side-gutter chrome (rail, HUD) only where the gutter is ≥ 56px (lib/site.ts GUTTER_QUERY). */
+  .gutter-chrome {
+    display: none;
+  }
+  @media (min-width: 1408px) {
+    .gutter-chrome {
+      display: block;
     }
   }
   /* The section rail steps aside while the Journey (which has its own station dots) is on screen. */

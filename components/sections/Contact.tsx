@@ -75,11 +75,11 @@ export function Contact() {
 
   return (
     <section ref={root} id="contact" aria-labelledby="contact-title" className="pt-24 pb-24 md:pt-32 md:pb-32">
-      <div className="page">
+      <div className="page @container">
         <p data-contact-reveal className="spec-label">
           contact.spec.ts
         </p>
-        <h2 data-contact-reveal id="contact-title" className="mt-3 max-w-[16ch] font-display text-[clamp(36px,5.6vw,64px)] leading-[1.02] font-bold tracking-tight">
+        <h2 data-contact-reveal id="contact-title" className="mt-3 max-w-[16ch] font-display text-[clamp(36px,5.8cqi,64px)] leading-[1.02] font-bold tracking-tight">
           Need something tested, or built?
         </h2>
         <p data-contact-reveal className="prose-measure mt-6 text-lg text-mist">

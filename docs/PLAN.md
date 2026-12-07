@@ -65,3 +65,48 @@ Source: `_input/PORTFOLIO_BRIEF.md`, Part C, section C11.
 - [x] 8. InteractiveCard: experience whole-card hover + Flip expand to full width, one open, Esc, ScrollTrigger.refresh
 - [x] 9. Project cards → Flip to dialog panel (portal, focus trap, Lenis stop); archive rows hover + inline expand
 - [x] 10. Reduced motion / touch fallbacks; new tests; `review/after/` + critique + fixes; production suite; Lighthouse; REPORT "Update 2"
+
+# Update 3 (docs/UPDATE-3.md): fit and feel
+
+## 0. Baseline
+- [x] Shoot `review/before-3/`; record frame-probe baseline (Chromium + WebKit, 4× throttle) and name-to-card gaps
+
+## 1. Hero fit
+- [x] Text column is an inline-size container; name in `cqi` + `svh` (≤92% of column at widest wdth/scramble frame)
+- [x] wdth never overshoots 112.5; ScrambleText uses glyphs Martian Mono has
+- [x] Grid: `minmax(0,1fr)` + `minmax(380px,540px)`, min-width 0, gap `clamp(40px,4vw,80px)`
+- [x] Name in a fit-content box; annotation positioned from it
+- [x] Stack decided by a container query on the hero (text column < ~460px)
+- [x] min-height 100svh, short-screen spacing; primary CTA visible at 1280×720, 1366×657, 1440×789
+- [x] Site audit: vw sizes inside the capped container → container units; `100vw` → `100%`
+- [x] HUD readouts + section rail only in gutters ≥ 56px
+
+## 2. QA sweep
+- [x] desktop-webkit + desktop-firefox projects; CI installs webkit + firefox
+- [x] `data-hero-ready`; layout.spec sweeps 22 widths × 3 engines (glyph boxes, 40px gap, annotation, overflow, clipping, fold)
+- [x] WebKit shots into `review/after-3/` at the 12 listed sizes; review + fix
+- [x] Safari: `-webkit-backdrop-filter`, glass corners isolated, conic ring fallback, reduced transparency
+
+## 3. Smoother scrolling
+- [x] One clock (GSAP ticker): Lenis, R3F `frameloop="never"` + advance, fluid, cursor; no other rAF loops
+- [x] Delta-time everywhere; lerps `1-(1-k)^(dt·60)`; fluid dt ≤ 1/30
+- [x] Lenis lerp 0.1, wheelMultiplier 1, syncTouch false, autoRaf false, lenis.css; anchors via `lenis.scrollTo` + nav offset
+- [x] Glass budget: real blur only on nav, chat card, open dialog / expanded card; faux glass elsewhere
+- [x] No animated blur during scroll
+- [x] ScrollTrigger hygiene (fonts + images, one refresh, anticipatePin, fastScrollEnd, config, no layout reads in onUpdate)
+- [x] WebGL: PerformanceMonitor + adaptive DPR, no pulses at high scroll velocity, fluid pauses (idle 2s, hidden tab)
+- [x] Compositing: will-change only while animating, `contain: layout paint`, no animated box-shadow/size/position
+- [x] Below-fold images lazy + async + right-sized
+
+## 4. Smoother hovering
+- [x] One passive window pointermove; cursor/spotlight/magnetic/tilt update in the ticker
+- [x] Rects measured on pointerenter + scroll/resize; quickTo/quickSetter only
+- [x] Hover motion tokens; hover styles behind `(hover:hover) and (pointer:fine)`; touch gets :active/focus
+
+## 5. Measure
+- [x] `?debug=fps` probe; perf spec (wheel scroll + pointer sweep, Chromium + WebKit, 4× CPU in Chromium)
+- [x] Targets: p95 ≤ 20ms, no long tasks > 50ms; 4×: p95 ≤ 33ms; Lighthouse budgets
+
+## 6. Release
+- [ ] All specs in Chromium, WebKit, Firefox locally + production; push; re-run sweep + probe on production
+- [ ] REPORT "Update 3": gaps, frame times, backdrop-filter count before/after, what still needs Ahmad

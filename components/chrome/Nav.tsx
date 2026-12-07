@@ -40,12 +40,12 @@ export function Nav() {
         <a
           href="#top"
           onClick={go("top")}
-          className="glass grid size-11 place-items-center rounded-full font-display text-sm font-bold tracking-tight"
+          className="glass glass-live grid size-11 place-items-center rounded-full font-display text-sm font-bold tracking-tight"
         >
           AH<span className="sr-only">: Ahmad Hteit, back to top</span>
         </a>
 
-        <ul className="glass hidden items-center gap-1 rounded-full p-1 lg:flex">
+        <ul className="glass glass-live hidden items-center gap-1 rounded-full p-1 lg:flex">
           {navLinks.map((l) => {
             const isActive = active === l.id;
             return (
@@ -75,7 +75,7 @@ export function Nav() {
 
         <div className="hidden items-center gap-2 lg:flex">
           {profile.cv && (
-            <a href={profile.cv} download className="btn btn-ghost glass">
+            <a href={profile.cv} download className="btn btn-ghost glass glass-live">
               Download CV
             </a>
           )}

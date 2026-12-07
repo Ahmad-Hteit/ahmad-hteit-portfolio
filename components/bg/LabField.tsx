@@ -1,16 +1,27 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { installPointer, lerpK, onFrame, pointer } from "@/lib/frame";
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, PlaneGeometry } from "three";
 import type { Group, InstancedMesh, LineBasicMaterial, ShaderMaterial } from "three";
 
 /**
  * The site-wide lab floor (one WebGL context): a dot field with a slow wave that the pointer ripples and a click
  * shocks, signal pulses travelling along the grid lines (instanced), and a few wireframe devices drifting at depth.
- * The camera drifts with page scroll. Mobile gets the dots only. Quality steps down if FPS stays under 45 for 2 s:
- * first pulses + wireframes go, then the whole field (the CSS dots and aurora underneath remain).
+ * The camera drifts with page scroll. Mobile gets the dots only.
+ *
+ * Update 3: frameloop="never"; the shared GSAP ticker advances the scene (lib/frame.ts), so WebGL, Lenis, the cursor
+ * and the fluid trail share one clock. Every per-frame change uses the clamped frame delta. drei's PerformanceMonitor
+ * drives an adaptive DPR (starts at 1.25, 0.75–1.5, capped at the screen's DPR); on a sustained drop it steps quality down (fewer dots, no
+ * pulses or wireframes), and on repeated drops it falls back to the CSS layers underneath. Pulses fade out while
+ * the page scrolls fast.
  */
+
+const MAX_DT = 1 / 30;
+/** Scroll speed (px/s) above which the signal pulses fade out. */
+const FAST_SCROLL = 1400;
 
 const SPACING = 0.62;
 
@@ -107,6 +118,7 @@ const pulseVertex = /* glsl */ `
 `;
 
 const pulseFragment = /* glsl */ `
+  uniform float uFade;
   varying vec2 vUv;
   varying float vAmber;
   varying float vFog;
@@ -116,7 +128,7 @@ const pulseFragment = /* glsl */ `
     vec3 run = vec3(1.0, 0.698, 0.141);
     float head = pow(vUv.x, 2.2);
     float across = 1.0 - abs(vUv.y - 0.5) * 2.0;
-    float a = head * across * vFog * vEdge * 0.95;
+    float a = head * across * vFog * vEdge * 0.95 * uFade;
     gl_FragColor = vec4(mix(ion, run, vAmber) * a, a);
   }
 `;
@@ -134,13 +146,7 @@ function useLive(fine: boolean): LiveRef {
   const ref = useRef<Live>({ pointer: { x: 0, y: 0, on: 0, target: 0 }, shock: { x: 0, y: 0, at: -1 }, scroll: { y: 0, v: 0, max: 1 } });
   useEffect(() => {
     const live = ref.current;
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      live.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      live.pointer.y = -((e.clientY / window.innerHeight) * 2 - 1);
-      live.pointer.target = 1;
-    };
-    const onLeave = () => (live.pointer.target = 0);
+    if (fine) installPointer();
     const onDown = (e: PointerEvent) => {
       if (!fine && e.pointerType === "mouse") return;
       live.shock.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -151,15 +157,9 @@ function useLive(fine: boolean): LiveRef {
     const ro = new ResizeObserver(measure);
     ro.observe(document.body);
     measure();
-    if (fine) {
-      window.addEventListener("pointermove", onMove, { passive: true });
-      document.addEventListener("pointerleave", onLeave);
-      window.addEventListener("pointerdown", onDown, { passive: true });
-    }
+    if (fine) window.addEventListener("pointerdown", onDown, { passive: true });
     return () => {
       ro.disconnect();
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("pointerdown", onDown);
     };
   }, [fine]);
@@ -200,14 +200,15 @@ function Dots({ count, liveRef }: { count: number; liveRef: LiveRef }) {
     [],
   );
 
-  useFrame((state, dt) => {
+  useFrame((state, delta) => {
     const u = mat.current?.uniforms;
     if (!u) return;
+    const dt = Math.min(delta, MAX_DT);
     u.uTime.value = state.clock.elapsedTime;
     u.uPixel.value = state.gl.getPixelRatio();
     u.uAspect.value = state.size.width / Math.max(1, state.size.height);
     const p = liveRef.current.pointer;
-    p.on += (p.target - p.on) * Math.min(1, dt * 4);
+    p.on += (p.target - p.on) * lerpK(0.065, dt);
     u.uPointer.value = [p.x, p.y];
     u.uPointerOn.value = p.on;
     const age = liveRef.current.shock.at < 0 ? -1 : (performance.now() - liveRef.current.shock.at) / 1000;
@@ -256,15 +257,18 @@ function Pulses({ count, liveRef }: { count: number; liveRef: LiveRef }) {
     g.setAttribute("aAmber", new InstancedBufferAttribute(amber, 1));
     return g;
   }, [count]);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPhase: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPhase: { value: 0 }, uFade: { value: 1 } }), []);
 
-  useFrame((state, dt) => {
+  useFrame((state, delta) => {
     const u = mat.current?.uniforms;
     if (!u) return;
-    // Signals speed up briefly while the page scrolls.
-    phase.current += dt * (1 + Math.min(4, liveRef.current.scroll.v * 0.004));
+    const dt = Math.min(delta, MAX_DT);
+    phase.current += dt;
     u.uTime.value = state.clock.elapsedTime;
     u.uPhase.value = phase.current;
+    // No new signals while the page scrolls fast: they fade out and come back once it slows down.
+    const want = liveRef.current.scroll.v > FAST_SCROLL ? 0 : 1;
+    u.uFade.value += (want - u.uFade.value) * lerpK(want ? 0.04 : 0.2, dt);
   });
 
   return (
@@ -372,16 +376,38 @@ function Wireframes({ liveRef }: { liveRef: LiveRef }) {
   );
 }
 
-function Rig({ liveRef, mobile, level, onLevel }: { liveRef: LiveRef; mobile: boolean; level: number; onLevel: (l: number) => void }) {
-  const floor = useRef<Group>(null);
-  const probe = useRef({ start: 0, n: 0, skip: 30 });
+/** Advances the scene from the shared GSAP ticker (frameloop="never"). */
+function Driver() {
+  const advance = useThree((s) => s.advance);
+  useEffect(
+    () =>
+      onFrame((time) => {
+        if (!document.hidden) advance(time);
+      }),
+    [advance],
+  );
+  return null;
+}
 
-  useFrame((state, dt) => {
+function Rig({ liveRef, mobile, level, fine }: { liveRef: LiveRef; mobile: boolean; level: number; fine: boolean }) {
+  const floor = useRef<Group>(null);
+
+  useFrame((state, delta) => {
     const camera = state.camera;
-    // Scroll velocity for the pulses; decays when the page rests.
+    const dt = Math.min(delta, MAX_DT);
+    // Shared pointer (one window listener for the whole site), in normalised device coordinates.
+    const lp = liveRef.current.pointer;
+    if (fine) {
+      lp.target = pointer.inside ? 1 : 0;
+      if (pointer.inside) {
+        lp.x = (pointer.x / window.innerWidth) * 2 - 1;
+        lp.y = -((pointer.y / window.innerHeight) * 2 - 1);
+      }
+    }
+    // Scroll velocity (px/s) for the pulses; decays when the page rests.
     const y = window.scrollY;
-    const v = Math.abs(y - liveRef.current.scroll.y) / Math.max(dt, 1 / 120);
-    liveRef.current.scroll.v += (v - liveRef.current.scroll.v) * 0.15;
+    const v = Math.abs(y - liveRef.current.scroll.y) / Math.max(delta, 1 / 240);
+    liveRef.current.scroll.v += (v - liveRef.current.scroll.v) * lerpK(0.15, dt);
     liveRef.current.scroll.y = y;
 
     const p = Math.min(1, y / liveRef.current.scroll.max);
@@ -392,30 +418,12 @@ function Rig({ liveRef, mobile, level, onLevel }: { liveRef: LiveRef; mobile: bo
     camera.position.y = 1.4 + Math.sin(p * Math.PI) * 0.8;
     camera.lookAt(Math.sin(p * Math.PI * 2) * 0.6, -0.6 - p * 0.6, -6);
 
-    // FPS budget: if a 2-second window averages under 45 fps, step down one level.
-    const pr = probe.current;
-    if (level < 2 && !document.hidden) {
-      if (pr.skip > 0) {
-        pr.skip--;
-        return;
-      }
-      if (pr.start === 0) pr.start = performance.now();
-      pr.n++;
-      const elapsed = performance.now() - pr.start;
-      if (elapsed > 2000) {
-        const fps = (pr.n * 1000) / elapsed;
-        pr.start = 0;
-        pr.n = 0;
-        pr.skip = 30;
-        if (fps < 45) onLevel(level + 1);
-      }
-    }
   });
 
   return (
     <>
       <group ref={floor} position={[0, -2.2, 4]} rotation={[-0.32, 0, 0]}>
-        <Dots count={mobile ? 1800 : 7000} liveRef={liveRef} />
+        <Dots count={mobile ? 1800 : level === 0 ? 7000 : 4000} liveRef={liveRef} />
         {!mobile && level === 0 && <Pulses count={9} liveRef={liveRef} />}
       </group>
       {!mobile && level === 0 && <Wireframes liveRef={liveRef} />}
@@ -425,16 +433,11 @@ function Rig({ liveRef, mobile, level, onLevel }: { liveRef: LiveRef; mobile: bo
 
 export default function LabField({ onFallback }: { onFallback: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(true);
   const [level, setLevel] = useState(0);
+  // Adaptive DPR: 0.75–1.5 driven by the PerformanceMonitor factor, starting at 1.25, never above the screen's own.
+  const [dpr, setDpr] = useState(() => Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.25));
   const mobile = useMemo(() => typeof window !== "undefined" && !window.matchMedia("(pointer: fine)").matches, []);
   const liveRef = useLive(!mobile);
-
-  useEffect(() => {
-    const sync = () => setVisible(!document.hidden);
-    document.addEventListener("visibilitychange", sync);
-    return () => document.removeEventListener("visibilitychange", sync);
-  }, []);
 
   useEffect(() => {
     if (level >= 2 || (mobile && level >= 1)) onFallback();
@@ -443,15 +446,23 @@ export default function LabField({ onFallback }: { onFallback: () => void }) {
   return (
     <div ref={wrap} className="absolute inset-0 opacity-0 transition-opacity duration-1000 data-[ready=true]:opacity-100" data-ready="false" data-level={level}>
       <Canvas
-        frameloop={visible ? "always" : "never"}
-        dpr={[1, 1.5]}
+        frameloop="never"
+        dpr={dpr}
         gl={{ antialias: false, alpha: true, powerPreference: "low-power" }}
         camera={{ position: [0, 1.4, 9], fov: 50, near: 0.1, far: 60 }}
         onCreated={() => {
           if (wrap.current) wrap.current.dataset.ready = "true";
         }}
       >
-        <Rig liveRef={liveRef} mobile={mobile} level={level} onLevel={setLevel} />
+        <Driver />
+        <PerformanceMonitor
+          factor={2 / 3}
+          flipflops={3}
+          onChange={({ factor }) => setDpr(Math.min(window.devicePixelRatio || 1, Math.round((0.75 + 0.75 * factor) * 100) / 100))}
+          onDecline={() => setLevel((l) => Math.min(2, l + 1))}
+          onFallback={() => setLevel(2)}
+        />
+        <Rig liveRef={liveRef} mobile={mobile} level={level} fine={!mobile} />
       </Canvas>
     </div>
   );

@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { profile } from "@/content/profile";
 import { gsap, motionOk, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
+import { installPointer, layout, onFrame, onRead, pointer } from "@/lib/frame";
 
 /**
  * The About portrait as a feature: animated amber→ion frame with a soft backlight, a gentle grade (contrast lift,
@@ -29,28 +30,50 @@ export function PhotoFeature({ className = "" }: { className?: string }) {
           .to(scan, { opacity: 0, duration: 0.3 }, ">-0.1");
       });
       mm.add(`${motionOk} and (pointer: fine)`, () => {
+        // Tilt reads the shared pointer once per shared tick (lib/frame.ts); the rect is measured on enter and on
+        // scroll/resize only. quickTo reuses one tween per axis.
+        installPointer();
         const el = root.current!;
         const card = el.querySelector<HTMLElement>("[data-photo-card]")!;
         const rx = gsap.quickTo(card, "rotationX", { duration: 0.6, ease: "power3.out" });
         const ry = gsap.quickTo(card, "rotationY", { duration: 0.6, ease: "power3.out" });
-        const move = (e: PointerEvent) => {
-          const b = el.getBoundingClientRect();
-          const px = (e.clientX - b.left) / b.width;
-          const py = (e.clientY - b.top) / b.height;
+        let over = false;
+        let seen = -1;
+        let epoch = -1;
+        let b: { left: number; top: number; width: number; height: number } | null = null;
+        // Measured in the read phase (before any style writes this tick), on enter and on scroll/resize.
+        const stopRead = onRead(() => {
+          if (!over || (b && epoch === layout.epoch)) return;
+          epoch = layout.epoch;
+          const r = el.getBoundingClientRect();
+          b = { left: r.left, top: r.top, width: r.width || 1, height: r.height || 1 };
+          seen = -1;
+        });
+        const stopWrite = onFrame(() => {
+          if (pointer.version === seen) return;
+          seen = pointer.version;
+          const inside = pointer.inside && !!pointer.target && el.contains(pointer.target);
+          if (!inside) {
+            if (over) {
+              over = false;
+              b = null;
+              rx(0);
+              ry(0);
+            }
+            return;
+          }
+          over = true;
+          if (!b) return;
+          const px = (pointer.x - b.left) / b.width;
+          const py = (pointer.y - b.top) / b.height;
           ry((px - 0.5) * 16);
           rx((0.5 - py) * 16);
-          el.style.setProperty("--gx", `${px * 100}%`);
-          el.style.setProperty("--gy", `${py * 100}%`);
-        };
-        const leave = () => {
-          rx(0);
-          ry(0);
-        };
-        el.addEventListener("pointermove", move);
-        el.addEventListener("pointerleave", leave);
+          el.style.setProperty("--gx", `${(px * 100).toFixed(1)}%`);
+          el.style.setProperty("--gy", `${(py * 100).toFixed(1)}%`);
+        });
         return () => {
-          el.removeEventListener("pointermove", move);
-          el.removeEventListener("pointerleave", leave);
+          stopRead();
+          stopWrite();
         };
       });
     },
