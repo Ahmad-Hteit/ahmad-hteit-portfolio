@@ -345,3 +345,139 @@ shot on a **darker or mid-grey backdrop**, 1600px or more tall, would sit better
 | 225, 238, 250 | Make the three private repos public, then set `isPublic: true` |
 | 322 | Other mobile testing tools |
 | 414 | Snippet language if ET3 Labs uses Java or Python |
+
+---
+
+# Update 3: fit and feel (2026-12-07/08)
+
+Brief: `docs/UPDATE-3.md`. Live at https://ahmad-hteit.vercel.app (commit `da19d93`). Only fit and feel changed;
+content, copy, sections and features are the same.
+
+## The name no longer runs into the chat card
+
+Root cause, as described in the brief: the name followed the viewport (12vw) while its column stopped growing at the
+page's max width. The hero is now an inline-size container and the name is sized in `cqi` of its own column
+(measured 3.575em per 5-letter line in Martian Mono 800 / wdth 112.5, identical for every glyph, so the width
+animation and the scramble can never widen it; 25cqi = 89% of the column), capped at 19svh for short screens.
+
+Gap between the name's glyphs and the chat card (Chromium; WebKit and Firefox identical to ±1px):
+
+| Width | Before | After |
+|---|---|---|
+| 1024 | 61 | 96 |
+| 1100 | 66 | 103 |
+| 1180 | 72 | 111 |
+| 1280 | 79 | 120 |
+| 1366 | 62 | 127 |
+| 1440 | 30 | 129 |
+| 1470 | 17 | 130 |
+| 1512 | **−1** (touching) | 132 |
+| 1536 | **−10** (overlapping) | 133 |
+| 1600 | −10 | 135 |
+| 1710 | −10 | 139 |
+| 1728 | −10 | 140 |
+| 1920 | −10 | 146 |
+| 2560 | −10 | 149 |
+
+Below 928px of hero width the chat card now stacks under the name (decided by the hero's own width). The name used
+to overflow its column by up to 34px; it now ends 55–72px inside it at every width.
+
+"See how I test", bottom edge: 1280×720 806 → **677**, 1366×657 825 → **653**, 1440×789 841 → **705**
+(all inside the fold now, in all three engines).
+
+## Looks neat everywhere
+
+- New Playwright projects `desktop-webkit` and `desktop-firefox`; `tests/layout.spec.ts` sweeps the 22 widths in
+  all three engines (glyph boxes inside the column, ≥ 40px gap or no overlap when stacked, annotation clear of card,
+  role line and lede, no sideways scroll, no clipped headings, buttons or chips, rail inside the gutter) plus the three
+  short laptop screens. 75/75 pass locally and on production.
+- WebKit screenshots at the 12 sizes are in `review/after-3/` (reviewed). Fixes from them: the note sat tight on the
+  role line on short screens (smaller note, more space); the Projects rail ran under the HUD readouts and section rail
+  (they now step aside there, as in the Journey).
+- Site audit: section titles, the Contact heading, experience company names and Journey headings use container units;
+  every `100vw` became `100%`; the rail and HUD only appear with ≥ 56px of free gutter (from 1408px).
+- Safari: `-webkit-backdrop-filter` is emitted; blurred surfaces are isolated so the blur stays inside the radius; the
+  rotating rings spin a transformed layer (no `@property` needed); `prefers-reduced-transparency` removes all blur.
+- CI now runs one job per browser project (typecheck + lint, then five Playwright jobs in parallel). All green.
+
+## Smoother scrolling and hovering
+
+- One clock: GSAP's ticker drives Lenis, the WebGL background (`frameloop="never"` + `advance`), the fluid trail, the
+  cursor, card spotlight, magnetic pull, tilt, progress bar and active section. One passive pointermove. Measuring
+  happens in a read phase at the start of each tick (this alone cut 548 ms of forced style recalcs out of a 4×-CPU
+  hover trace). Lerps are frame-rate independent, so 120 Hz feels like 60 Hz.
+- Lenis: lerp 0.1, wheel only (touch keeps native momentum), its stylesheet, anchors land under the nav with expo-out.
+- Backdrop-filter elements: **32 → 5** (the four nav controls and the chat card; the project dialog and an open
+  experience card add one while open). Everything else is faux glass.
+- No animated width, height, top, left or box-shadow anywhere: the cursor's locator box is SVG geometry, the
+  experience expand and the project dialog use transform + clip-path.
+- ScrollTrigger starts after fonts and images with one refresh; pins anticipate and end fast; the WebGL background
+  uses an adaptive pixel ratio and fades its signal pulses during fast scrolls; the fluid trail sleeps after 2 s.
+- Hover timing: 180 ms in, 280 ms out, 90 ms press; hover styles only for a real mouse, so nothing sticks after a tap.
+- Found by the new Firefox CI job: without WebGL the background threw and took the page down. It now checks for
+  WebGL and has an error boundary, so those visitors get the CSS background.
+
+## Frame times (production, `scripts/frame-probe.ts`)
+
+Headless Chromium on this laptop's Intel Iris Xe GPU (forced D3D11; by default headless falls back to software
+WebGL). Whole-page wheel scroll at 2,500 px/s, then a pointer sweep over the hero, 5 experience and 5 project cards.
+After = median of three runs. Playwright's WebKit on Windows renders on the CPU (~11 fps), so its rows only compare
+before and after.
+
+| Engine | CPU | Phase | p95 before | p95 after | Long tasks > 50 ms before → after |
+|---|---|---|---|---|---|
+| Chromium | 1× | scroll | 16.7 ms | 16.8 ms | 0 → 0 |
+| Chromium | 1× | hover | 16.8 ms | 16.7 ms | 0 → 0 |
+| Chromium | 4× | scroll | 33.4 ms | 33.4 ms | 15 → 24 |
+| Chromium | 4× | hover | 49.9 ms | 50 ms | 30 → 21 |
+| WebKit | 1× | scroll | 108 ms | 107 ms | n/a |
+| WebKit | 1× | hover | 109 ms | 109 ms | n/a |
+
+- Target "p95 ≤ 20 ms, no long tasks" without throttling: **met**, before and after.
+- Target "p95 ≤ 33 ms" at 4× CPU: **not met**. Scroll sits at 33.4 ms (two display frames; one of three runs hit 50 ms)
+  and hover at 50 ms, the same as before. Hover long tasks went down; scroll long tasks went up a little, almost all
+  at the moment the Journey pins.
+- Two regressions I introduced and then measured away: paint containment on the 3D Journey devices caused a
+  350 ms stall mid-Journey (now layout containment only), and a grain texture on every faux-glass panel slowed WebKit
+  painting by ~10% (removed; the site-wide film grain already covers the panels).
+- Next steps for the 4× numbers: start the Journey's station timelines without re-measuring at pin time, and run
+  the fluid trail at half rate on slow frames (disabling it entirely brings 4× hover to 33 ms p95).
+
+## Lighthouse (production, mobile ×5 / desktop ×2)
+
+| | Performance | Accessibility | Best practices | SEO | CLS |
+|---|---|---|---|---|---|
+| Mobile | 96–99 (median 98) | 100 (one run 96*) | 100 | 100 | 0 |
+| Desktop | 98–99 | 100 | 100 | 100 | 0.002 |
+
+\* that run caught the hand-drawn note mid fade-in, so its contrast was measured while partly transparent.
+A first batch on a busy machine scored 60–67 on mobile; a local A/B of the Update 2 and Update 3 builds scored the
+same (90–99 both), and the clean re-run above is the one reported.
+
+## Tests
+
+- Local: 180 passed in five projects (55 skips are by design: the layout sweep runs only in the desktop projects, and
+  the paid `@ai` test needs `CHECK_AI=1`).
+- Production: 146 passed on the first full run; the other 34 were page-load timeouts while the network was slow.
+  Re-run with two workers: 30 passed; the 4 boot tests then passed run one at a time (they need the page to load
+  inside the ~2 s boot). The layout sweep passed 75/75 on production.
+- CI: green on all six jobs.
+
+## Deviations from the brief, on purpose
+
+- Stacked (phones, portrait tablets) the name uses 18.5cqi, which keeps the phone scale Ahmad already approved;
+  25cqi applies side by side.
+- The chat card and the Journey devices get layout containment only (the nudge sits outside the card; paint
+  containment on the devices was measured as a 350 ms stall).
+- Faux glass has no per-panel noise (the site-wide grain provides it).
+- GSAP lag smoothing is off from the first frame, so slow frames never stretch an animation.
+- Lightning CSS drops the `vw` fallback for the name because every supported browser has `cqi`/`svh`.
+- In WebKit the keyboard test checks buttons only: Safari's Tab skips links unless the user turns that on.
+- chrome-devtools-mcp wasn't connected, so the performance traces were recorded through Playwright's CDP session.
+  Context7 needed a re-login, so R3F's `advance()` and drei's `PerformanceMonitor` were checked against the installed
+  type definitions instead.
+
+## Still needs Ahmad
+
+Nothing new from this update. The `TODO(Ahmad)` list from Update 2 above is unchanged (job titles, dates, the CV
+without ET3 Labs, repos to make public), and so is the photo note.

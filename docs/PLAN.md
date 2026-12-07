@@ -108,5 +108,5 @@ Source: `_input/PORTFOLIO_BRIEF.md`, Part C, section C11.
 - [x] Targets: p95 ≤ 20ms, no long tasks > 50ms; 4×: p95 ≤ 33ms; Lighthouse budgets
 
 ## 6. Release
-- [ ] All specs in Chromium, WebKit, Firefox locally + production; push; re-run sweep + probe on production
-- [ ] REPORT "Update 3": gaps, frame times, backdrop-filter count before/after, what still needs Ahmad
+- [x] All specs in Chromium, WebKit, Firefox locally + production; push; re-run sweep + probe on production
+- [x] REPORT "Update 3": gaps, frame times, backdrop-filter count before/after, what still needs Ahmad

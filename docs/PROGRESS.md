@@ -317,3 +317,16 @@ Brief saved verbatim to `docs/UPDATE-3.md`; checklist in `docs/PLAN.md`.
 - Hover tokens: in 180ms / out 280ms `cubic-bezier(0.22,1,0.36,1)`, press 90ms → 0.98; custom hover rules behind
   `(hover: hover) and (pointer: fine)`, touch gets `:active`.
 - `?debug=fps` probe (`lib/fps-probe.ts`) + `scripts/frame-probe.ts` + `scripts/measure-hero.ts` + `scripts/shoot-sizes.ts`.
+
+## Measuring and fixing (after the first build)
+- Probe A/B found and fixed: forced style recalcs from rect reads (read phase in `lib/frame.ts`, −548 ms in a 4×
+  hover trace); device paint containment = 350 ms stall (now layout only); per-panel grain slowed WebKit ~10%
+  (removed); Journey `will-change` hints now go on a screen early; WebGL DPR capped at the screen's ratio; fluid
+  pressure iterations 16 → 8 (4 on slow frames).
+- Firefox on CI has no WebGL: the background threw and broke the page → WebGL check + error boundary.
+- Project number badges had their own backdrop blur (7 elements) → removed. Count on production: 32 → 5.
+- CI split into a matrix (five Playwright jobs) after one runner hit its 30-minute limit.
+
+## Release (2026-12-08)
+- Production: hero-fit sweep (`review/after-3/hero-fit.md`), layout spec 75/75, frame probe ×3, Lighthouse mobile
+  96–99 / desktop 98–99, full suite (network timeouts re-run green). CI green. Details in `docs/REPORT.md` "Update 3".
