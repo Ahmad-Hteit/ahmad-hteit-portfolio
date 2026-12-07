@@ -218,7 +218,7 @@ function ProjectCard({
     >
       <div className="relative aspect-[16/10] overflow-hidden border-b border-line bg-ink">
         <ProjectPreview project={p} sizes="(max-width: 1024px) 84vw, 480px" priority={false} />
-        <span className="absolute top-3 left-3 rounded-full border border-line bg-ink/80 px-2.5 py-1 font-display text-[11px] text-chalk backdrop-blur-sm">
+        <span className="absolute top-3 left-3 rounded-full border border-line bg-ink/90 px-2.5 py-1 font-display text-[11px] text-chalk">
           {String(index + 1).padStart(2, "0")}
         </span>
       </div>
