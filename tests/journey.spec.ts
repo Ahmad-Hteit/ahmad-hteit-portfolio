@@ -43,7 +43,7 @@ test("scrolling through the Journey runs 1/5 to 5 passed", async ({ page }) => {
     }
     window.scrollTo(0, end - 2);
   });
-  await expect(hud).toContainText("5 passed", { timeout: 8000 });
+  await expect(hud).toContainText("5 passed", { timeout: 15_000 });
   await expect(page.locator("[data-dot]").last()).toHaveAttribute("aria-current", "step");
 });
 

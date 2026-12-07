@@ -9,9 +9,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  # One job per Playwright project, in parallel: five engines/devices plus the layout sweep (22 widths × 3 desktop
+  # engines) don't fit one runner's time budget. Each job builds and installs only its own browser.
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: desktop-chromium
+            browser: chromium
+          - project: desktop-webkit
+            browser: webkit
+          - project: desktop-firefox
+            browser: firefox
+          - project: mobile-chromium
+            browser: chromium
+          - project: mobile-webkit
+            browser: webkit
     env:
       CI: true
       CHAT_AI: "off"
@@ -25,19 +54,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit firefox
+      - name: Install Playwright ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - run: npm run typecheck
-      - run: npm run lint
       - run: npm run build
 
-      - name: Playwright (desktop chromium/webkit/firefox, mobile chromium/webkit)
-        run: npx playwright test
+      - name: Playwright (${{ matrix.project }})
+        run: npx playwright test --project=${{ matrix.project }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 14

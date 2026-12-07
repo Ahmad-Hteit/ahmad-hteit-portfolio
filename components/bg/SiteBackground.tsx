@@ -4,9 +4,21 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFinePointer, useReducedMotion } from "@/lib/use-reduced-motion";
 import { useFxReady } from "@/lib/fx-ready";
+import { GLBoundary } from "./GLBoundary";
 import { installPointer, onFrame, pointer } from "@/lib/frame";
 
 const LabField = dynamic(() => import("./LabField"), { ssr: false });
+
+/** WebGL2 available? (three.js needs it.) The probe context is released straight away. */
+function hasWebGL2() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Fixed, site-wide background ("a night lab lit by its instruments"), behind every section:
@@ -29,6 +41,8 @@ export function SiteBackground() {
     if (reduced || !fx) return;
     const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
     if (nav.connection?.saveData) return;
+    // No WebGL (GPU blocklisted, acceleration off): keep the CSS layers, never mount a renderer that would throw.
+    if (!hasWebGL2()) return;
     let idle = 0;
     let timer = 0;
     const start = () => {
@@ -90,7 +104,11 @@ export function SiteBackground() {
       <div className="aurora aurora-run" />
       <div className="aurora aurora-ion" />
       <div className={`dot-grid absolute inset-0 transition-opacity duration-1000 ${gl ? "opacity-25" : ""}`} />
-      {gl && <LabField onFallback={onFallback} />}
+      {gl && (
+        <GLBoundary onError={onFallback}>
+          <LabField onFallback={onFallback} />
+        </GLBoundary>
+      )}
       <div ref={spot} className="lab-spot" />
       <div className="lab-grain" />
     </div>
