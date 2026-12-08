@@ -481,3 +481,10 @@ same (90–99 both), and the clean re-run above is the one reported.
 
 Nothing new from this update. The `TODO(Ahmad)` list from Update 2 above is unchanged (job titles, dates, the CV
 without ET3 Labs, repos to make public), and so is the photo note.
+
+### Follow-up: hover after opening and closing a card
+After a project or experience entry was opened and closed, the closed card stayed lit and lifted. Focus returns to
+it, and the focus style lit it, so the hover light seemed to lag behind the mouse. Hover positions were also measured
+only on scroll and resize, so cards that moved during an open/close kept stale positions. Now only keyboard focus keeps
+a card lit. Hover re-measures whenever cards move and re-checks what is under a resting mouse once the layout settles.
+`tests/hover.spec.ts` covers it in all three desktop engines. Frame times are unchanged.

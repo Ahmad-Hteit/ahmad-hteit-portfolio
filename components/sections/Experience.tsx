@@ -5,6 +5,8 @@ import { profile, type Experience as Job } from "@/content/profile";
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
 import { getLenis } from "@/lib/scroll";
+import { invalidateLayout } from "@/lib/frame";
+import { returnFocus } from "@/lib/quiet-focus";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { CloseIcon } from "@/components/chrome/icons";
 
@@ -104,9 +106,12 @@ export function Experience() {
     }
     const details = card?.querySelectorAll("[data-detail]");
     if (details?.length) gsap.set(details, { opacity: 0, y: 10 });
+    // The cards glide under a resting mouse: hover re-measures every frame of it (lib/frame.ts).
     const tl = gsap.timeline({
+      onUpdate: invalidateLayout,
       onComplete: () => {
         gsap.set(cards, { clearProps: "transform,clipPath" });
+        invalidateLayout();
         finish();
       },
     });
@@ -286,9 +291,10 @@ export function Experience() {
                             )}
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(ev) => {
                                 toggle(null);
-                                document.getElementById(headId)?.focus();
+                                const head = document.getElementById(headId);
+                                if (head) returnFocus(head, ev.detail > 0);
                               }}
                               className="btn btn-ghost min-h-11 gap-2 px-4"
                               aria-label={`Close ${e.company}`}

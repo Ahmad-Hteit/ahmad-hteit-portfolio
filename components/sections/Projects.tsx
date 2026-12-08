@@ -5,6 +5,8 @@ import { archive, projects, type ArchiveProject, type Project } from "@/content/
 import { gsap, motionOk, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { useFxReady } from "@/lib/fx-ready";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { returnFocus } from "@/lib/quiet-focus";
+import { invalidateLayout } from "@/lib/frame";
 import { ExternalIcon, GitHubIcon, PlayIcon } from "@/components/chrome/icons";
 import dynamic from "next/dynamic";
 // The detail panel loads on demand (first open), keeping it out of the initial bundle.
@@ -36,6 +38,8 @@ export function Projects() {
         const tween = gsap.to(track, {
           x: () => -distance(),
           ease: "power2.inOut",
+          // The scrub keeps easing the rail after the scroll stops: hover re-measures the cards while it moves.
+          onUpdate: invalidateLayout,
           scrollTrigger: {
             trigger: pin,
             pin: true,
@@ -130,10 +134,10 @@ export function Projects() {
           project={active.project}
           origin={active.origin}
           reduced={reduced}
-          onClose={() => {
+          onClose={(byPointer) => {
             const t = active.trigger;
             setActive(null);
-            t.focus({ preventScroll: true });
+            returnFocus(t, byPointer);
           }}
         />
       )}

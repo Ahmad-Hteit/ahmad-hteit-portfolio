@@ -26,10 +26,23 @@ export type Pointer = {
 export const pointer: Pointer = { x: -100, y: -100, target: null, inside: false, lastMove: 0, version: 0 };
 
 /**
- * Bumps on scroll (Lenis scrolls the window, so native scroll events cover it) and resize. Cached element rects are
- * re-measured when it changes, on pointerenter (target change), and never on a quiet frame.
+ * Bumps on scroll (Lenis scrolls the window, so native scroll events cover it), resize, a change in the page height
+ * (an entry or archive row opening), the end of a CSS move (a card's hover lift), and every frame of an animation
+ * that moves cards (invalidateLayout). Cached element rects are re-measured when it changes, on pointerenter (target
+ * change), and never on a quiet frame.
  */
 export const layout = { epoch: 0 };
+/** performance.now() of the last bump: the layout is "resting" once nothing has moved for REST_MS. */
+let movedAt = 0;
+const bump = () => {
+  layout.epoch++;
+  movedAt = performance.now();
+};
+
+/** Call when something moves cards without scrolling (an open/close animation, a dialog closing). */
+export function invalidateLayout() {
+  bump();
+}
 
 let installed = false;
 
@@ -57,9 +70,37 @@ export function installPointer() {
   };
   document.addEventListener("pointerleave", leave);
   window.addEventListener("blur", leave);
-  const bump = () => void layout.epoch++;
-  window.addEventListener("scroll", bump, { passive: true });
+  // Capture: also hears scrolling inside elements (the swipe rail, the project panel), which does not bubble.
+  window.addEventListener("scroll", bump, { passive: true, capture: true });
   window.addEventListener("resize", bump, { passive: true });
+  new ResizeObserver(bump).observe(document.body);
+  // A card's hover lift is a CSS transition: when it settles, cached rects are measured again (a fixed delay can fire
+  // before a late-starting lift ends, leaving the spotlight and cursor box 3px off).
+  const settled = (e: TransitionEvent) => {
+    if (e.propertyName === "translate" || e.propertyName === "transform") bump();
+  };
+  document.addEventListener("transitionend", settled, { passive: true });
+  document.addEventListener("transitioncancel", settled, { passive: true });
+}
+
+/**
+ * When the layout moves under a resting mouse no pointermove fires, so the stored target would stay on whatever was
+ * there before (a card that slid away, a closed dialog). Once the layout has rested after a change, at the start of
+ * the tick (layout is clean there, so the hit test is cheap), ask what is under the pointer now. Not mid-move: like
+ * the browser's own :hover, the target catches up when scrolling or a card animation stops, so a scroll never
+ * re-targets the cursor and cards on every frame.
+ */
+const REST_MS = 100;
+let hitEpoch = -1;
+function rehit() {
+  if (hitEpoch === layout.epoch || performance.now() - movedAt < REST_MS) return;
+  hitEpoch = layout.epoch;
+  if (!installed || !pointer.inside) return;
+  const el = document.elementFromPoint(pointer.x, pointer.y);
+  if (el && el !== pointer.target) {
+    pointer.target = el;
+    pointer.version++;
+  }
 }
 
 /** Frame callback: time (s), dt (s, clamped to 1/30 so a dropped frame or a tab switch never jumps). */
@@ -82,7 +123,14 @@ let readHub = false;
 export function onRead(fn: () => void): () => void {
   if (!readHub) {
     readHub = true;
-    gsap.ticker.add(() => readers.forEach((r) => r()), false, true);
+    gsap.ticker.add(
+      () => {
+        rehit();
+        readers.forEach((r) => r());
+      },
+      false,
+      true,
+    );
   }
   readers.add(fn);
   return () => void readers.delete(fn);

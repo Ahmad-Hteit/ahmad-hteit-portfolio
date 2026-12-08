@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import type { Project } from "@/content/profile";
 import { gsap } from "@/lib/gsap";
 import { getLenis } from "@/lib/scroll";
+import { invalidateLayout } from "@/lib/frame";
 import { CloseIcon, ExternalIcon, GitHubIcon } from "@/components/chrome/icons";
 import { ProjectPreview } from "./ProjectPreview";
 
@@ -13,7 +14,8 @@ type Props = {
   /** The card the panel grows out of (and shrinks back into). */
   origin: HTMLElement;
   reduced: boolean;
-  onClose: () => void;
+  /** `byPointer`: closed with the mouse (close button or backdrop), not Esc or the keyboard. */
+  onClose: (byPointer: boolean) => void;
 };
 
 const rectOf = (el: Element) => {
@@ -42,7 +44,7 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
   const titleId = useId();
   const showCode = p.isPublic && p.code;
 
-  const close = () => {
+  const close = (byPointer: boolean) => {
     if (closing.current) return;
     closing.current = true;
     const d = dialog.current;
@@ -50,7 +52,7 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
     const pn = panel.current;
     const done = () => {
       d?.close();
-      onClose();
+      onClose(byPointer);
     };
     if (reduced || !d || !s || !pn) return done();
     const to = clipTo(rectOf(origin), rectOf(s), 28);
@@ -67,13 +69,19 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
     const s = shape.current!;
     const pn = panel.current!;
     d.showModal();
+    // The panel now sits under the mouse; on unmount the card is back under it. Either way hover asks again what is
+    // under the pointer (no pointermove fires for a resting mouse).
+    invalidateLayout();
     const lenis = getLenis();
     lenis?.stop();
     const target = rectOf(pn);
     gsap.set(s, { ...target, borderRadius: 24 });
     if (reduced) {
       gsap.set(d, { "--scrim": 1 });
-      return () => lenis?.start();
+      return () => {
+        lenis?.start();
+        invalidateLayout();
+      };
     }
     const from = clipTo(rectOf(origin), target, 28);
     const items = pn.querySelectorAll("[data-reveal]");
@@ -91,6 +99,7 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
     return () => {
       tl.kill();
       lenis?.start();
+      invalidateLayout();
     };
     // The panel opens once per mount; origin/reduced are fixed for its lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,7 +121,7 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
       className="project-dialog"
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        close(false);
       }}
       onKeyDown={(e) => {
         // Keep Tab inside the panel (a modal dialog would otherwise let focus reach the browser chrome).
@@ -126,7 +135,7 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
         items[next].focus();
       }}
     >
-      <div className="project-scrim" onClick={close} aria-hidden />
+      <div className="project-scrim" onClick={() => close(true)} aria-hidden />
       <div ref={shape} aria-hidden className="glass project-shape" />
       <div
         ref={panel}
@@ -135,7 +144,8 @@ export function ProjectDialog({ project: p, origin, reduced, onClose }: Props) {
       >
         <button
           type="button"
-          onClick={close}
+          // detail 0: Enter/Space on the button, not a click.
+          onClick={(e) => close(e.detail > 0)}
           data-reveal
           className="btn btn-ghost glass absolute top-3 right-3 z-10 size-11 p-0 md:top-5 md:right-5"
           aria-label="Close project details"

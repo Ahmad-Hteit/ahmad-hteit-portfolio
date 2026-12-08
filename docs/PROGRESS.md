@@ -330,3 +330,19 @@ Brief saved verbatim to `docs/UPDATE-3.md`; checklist in `docs/PLAN.md`.
 ## Release (2026-12-08)
 - Production: hero-fit sweep (`review/after-3/hero-fit.md`), layout spec 75/75, frame probe ×3, Lighthouse mobile
   96–99 / desktop 98–99, full suite (network timeouts re-run green). CI green. Details in `docs/REPORT.md` "Update 3".
+
+## Follow-up: hover after opening and closing a card (2026-12-08)
+- Reported: after opening and closing a project or an experience entry, hovering lagged behind the mouse.
+- Cause 1: closing returns focus to the card (needed for keyboard users), and `.ic:focus-within` kept that card lit
+  and lifted while the mouse moved on. With a mouse the card light now follows `:has(:focus-visible)` (keyboard focus
+  only). Touch keeps `:focus-within`. Safari counts script focus after a mouse close as keyboard focus, so focus
+  returned after a mouse close carries `data-quiet-focus` (`lib/quiet-focus.ts`) until the next key press.
+- Cause 2: hover rects were re-measured only on scroll and resize, so cards that slid during an open/close (or the
+  project rail still easing after a scroll) kept stale positions, and a resting mouse kept a stale target. `lib/frame.ts`
+  now also bumps the layout epoch on body resize, the end of a CSS lift, inner scrolls, and every frame of the
+  open/close and rail animations (`invalidateLayout`). Once the layout rests (100 ms), it asks `elementFromPoint` what is
+  under the mouse. It doesn't re-target mid-scroll.
+- Also fixed: the spotlight and cursor box sat 3px off when the card's lift finished after the fixed 0.25 s re-measure.
+- `tests/hover.spec.ts` (3 tests, desktop engines): fails on the previous build, passes in Chromium, WebKit and Firefox.
+  Full suite 189 passed. Frame probe: same as production within noise. Open/close then hover: p95 16.7–33 ms, 0 long
+  tasks, on both builds; only the stuck card differed.

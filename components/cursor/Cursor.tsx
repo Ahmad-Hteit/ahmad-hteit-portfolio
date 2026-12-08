@@ -75,6 +75,8 @@ export default function Cursor() {
     let drawBoxUntil = 0;
     let lastDot = "";
     let lastRing = "";
+    let trailX = NaN;
+    let trailY = NaN;
 
     const show = (v: boolean, n: boolean) => {
       if (visible === v && native === n) return;
@@ -126,7 +128,12 @@ export default function Cursor() {
     const stop = onFrame((time, dt) => {
       if (pointer.version !== seen) {
         seen = pointer.version;
-        if (pointer.inside) fluid?.move(pointer.x, pointer.y);
+        // The trail moves only when the mouse does (a layout change under a resting mouse also bumps the version).
+        if (pointer.inside && (pointer.x !== trailX || pointer.y !== trailY)) {
+          trailX = pointer.x;
+          trailY = pointer.y;
+          fluid?.move(pointer.x, pointer.y);
+        }
         const el = pointer.inside ? (pointer.target?.closest?.(interactiveSelector) ?? null) : null;
         const isText =
           !!el && (el.matches("textarea") || (el.matches("input") && !el.matches("[type=button],[type=submit],[type=checkbox],[type=radio]")));

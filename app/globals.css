@@ -103,6 +103,10 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+  /* Focus returned after a mouse close (lib/quiet-focus.ts): no ring until the next key press. */
+  [data-quiet-focus]:focus-visible {
+    outline: none;
+  }
 
 
   /* Hide the native cursor while the locator cursor is active, except where text is typed. */
@@ -373,8 +377,15 @@
       translate var(--hover-out) var(--ease-hover),
       opacity var(--hover-out) var(--ease-hover);
   }
-  .ic-lite:is(:focus-within, [data-open="true"]) {
+  /* Keyboard focus lights a row; focus a mouse click leaves behind does not (it would stay lit under a pointer that
+     has moved on). Touch keeps :focus-within as its hover stand-in. */
+  .ic-lite:is(:has(:focus-visible:not([data-quiet-focus])), [data-open="true"]) {
     background-color: color-mix(in oklab, var(--color-panel) 55%, transparent);
+  }
+  @media (hover: none), (pointer: coarse) {
+    .ic-lite:focus-within {
+      background-color: color-mix(in oklab, var(--color-panel) 55%, transparent);
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     .ic-lite:hover {
@@ -905,7 +916,9 @@
   }
 
   /* ── InteractiveCard (.ic): experience entries, project cards, archive rows. lib/interactive-card.ts writes
-     --mx/--my/--lit; keyboard and touch get the same light from :focus-within. ── */
+     --mx/--my/--lit; keyboard focus (:focus-visible) and touch (:focus-within) get the same light. With a mouse,
+     only the card under the pointer lights: focus left on a card by a click, or returned to it after its entry or
+     project panel closes, must not keep it lit and lifted once the pointer moves on. ── */
   .ic {
     transition:
       translate var(--hover-out) var(--ease-hover),
@@ -924,7 +937,7 @@
     );
     transition: --lit var(--hover-out) var(--ease-hover);
   }
-  .ic:focus-within {
+  .ic:has(:focus-visible:not([data-quiet-focus])) {
     --lit: 0.75;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -937,12 +950,26 @@
       transition-duration: var(--hover-in);
     }
     /* lib/interactive-card.ts marks the group and the card under the pointer (no :has(), cheaper restyles). */
-    .ic-group[data-hot] .ic:not([data-hot]):not(:focus-within) {
+    .ic-group[data-hot] .ic:not([data-hot]):not(:has(:focus-visible:not([data-quiet-focus]))) {
       opacity: 0.62;
     }
   }
-  .ic:focus-within {
+  .ic:has(:focus-visible:not([data-quiet-focus])) {
     translate: 0 -3px;
+  }
+  @media (hover: none), (pointer: coarse) {
+    .ic:focus-within {
+      --lit: 0.75;
+      translate: 0 -3px;
+    }
+    .exp-entry:focus-within .exp-seg {
+      opacity: 0.8;
+    }
+    .exp-entry:focus-within .exp-node {
+      background-color: var(--color-ion);
+      box-shadow: 0 0 0 4px rgb(92 200 255 / 0.18), 0 0 16px 2px rgb(92 200 255 / 0.55);
+      scale: 1.15;
+    }
   }
   .ic[data-open="true"] {
     translate: 0 0;
@@ -965,10 +992,10 @@
       background-color 0.35s ease,
       scale 0.35s var(--ease-expo);
   }
-  .exp-entry:is([data-hot], [data-open="true"], :focus-within) .exp-seg {
+  .exp-entry:is([data-hot], [data-open="true"], :has(:focus-visible:not([data-quiet-focus]))) .exp-seg {
     opacity: 0.8;
   }
-  .exp-entry:is([data-hot], [data-open="true"], :focus-within) .exp-node {
+  .exp-entry:is([data-hot], [data-open="true"], :has(:focus-visible:not([data-quiet-focus]))) .exp-node {
     background-color: var(--color-ion);
     box-shadow: 0 0 0 4px rgb(92 200 255 / 0.18), 0 0 16px 2px rgb(92 200 255 / 0.55);
     scale: 1.15;
